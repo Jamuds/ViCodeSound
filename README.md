@@ -1,4 +1,4 @@
-# HT-Viz
+# ViCodeSound
 
 **Visuales reactivos al audio para sesiones de hard techno.** Render en GPU con 10 modos, análisis de
 espectro en 6 bandas, BPM y rejilla de beats, control por teclado / MIDI / panel web, y grabación MP4
