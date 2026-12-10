@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-title HT-Viz
+title ViCodeSound
 
 if not exist ".venv\Scripts\python.exe" (
   echo No existe el entorno .venv.

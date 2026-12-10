@@ -1,4 +1,4 @@
-"""Grabación sincronizada de la salida final de HT-Viz (audio estéreo + video MP4)."""
+"""Grabación sincronizada de la salida final de ViCodeSound (audio estéreo + video MP4)."""
 from __future__ import annotations
 
 import contextlib
@@ -100,8 +100,8 @@ class AVRecorder:
 
         self.output_dir.mkdir(parents=True, exist_ok=True)
         stamp = _dt.datetime.now().strftime("%Y%m%d_%H%M%S")
-        self.output_path = str((self.output_dir / f"HTViz_{stamp}.mp4").resolve())
-        self._tmp_dir = self.output_dir / f".htviz_tmp_{stamp}"
+        self.output_path = str((self.output_dir / f"ViCodeSound_{stamp}.mp4").resolve())
+        self._tmp_dir = self.output_dir / f".vcs_tmp_{stamp}"
         self._tmp_dir.mkdir(parents=True, exist_ok=True)
         self._video_path = self._tmp_dir / "video.mkv"      # Matroska: un corte inesperado deja un archivo reproducible
         self._audio_path = self._tmp_dir / "audio.mka"
@@ -133,8 +133,8 @@ class AVRecorder:
             self._cleanup_temp()
             raise RuntimeError(self.error) from exc
 
-        self._audio_thread = threading.Thread(target=self._write_audio, name="HTViz-RecordAudio", daemon=True)
-        self._video_thread = threading.Thread(target=self._write_video, name="HTViz-RecordVideo", daemon=True)
+        self._audio_thread = threading.Thread(target=self._write_audio, name="ViCodeSound-RecordAudio", daemon=True)
+        self._video_thread = threading.Thread(target=self._write_video, name="ViCodeSound-RecordVideo", daemon=True)
         self._audio_thread.start()
         self._video_thread.start()
         log.info("Grabación iniciada: %s (%dx%d @ %d FPS)", self.output_path, self.width, self.height, self.fps)
@@ -186,7 +186,7 @@ class AVRecorder:
     def _warn_leftovers(self):
         """Avisa de carpetas temporales grandes que dejaron grabaciones anteriores (versiones que guardaban video sin comprimir)."""
         try:
-            for d in self.output_dir.glob(".htviz_tmp_*"):
+            for d in self.output_dir.glob(".vcs_tmp_*"):
                 if d == self._tmp_dir:
                     continue
                 size = sum(p.stat().st_size for p in d.rglob("*") if p.is_file())

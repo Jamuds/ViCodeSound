@@ -11,7 +11,7 @@ BANDS = [(20, 60), (60, 250), (250, 500), (500, 2000), (2000, 6000), (6000, 2000
 
 class Analyzer(threading.Thread):
     def __init__(self, aq, cfg, params):
-        super().__init__(daemon=True, name="HTViz-Analyzer")
+        super().__init__(daemon=True, name="ViCodeSound-Analyzer")
         self.aq, self.params, self.alive = aq, params, True
         sr, self.N = int(cfg["samplerate"]), 4096
         self.sr = sr

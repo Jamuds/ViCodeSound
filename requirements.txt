@@ -1,4 +1,4 @@
-# HT-Viz · dependencias probadas (Python 3.12, Windows 11)
+# ViCodeSound · dependencias probadas (Python 3.12, Windows 11)
 numpy==2.5.5
 scipy==1.18.1
 pygame==2.6.1

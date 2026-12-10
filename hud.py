@@ -40,7 +40,7 @@ class Hud:
         L.fill((0, 0, 0, 0)); x0, y = int(10 * sc), int(8 * sc)
         P, red, cyan, yel, grn = d["params"], (255, 70, 80), (0, 220, 255), (255, 220, 60), (90, 255, 120)
         def T(txt, col=(235, 235, 235), x=None): L.blit(f.render(txt, True, col), (x0 if x is None else x, y))
-        T(f"HT-Viz  {d['fps']:.0f} FPS  BPM {d['bpm']:.1f}" + ("  [SIN AUDIO]" if d["silent"] else ""), red if d["silent"] else (255, 255, 255)); y += lh
+        T(f"ViCodeSound  {d['fps']:.0f} FPS  BPM {d['bpm']:.1f}" + ("  [SIN AUDIO]" if d["silent"] else ""), red if d["silent"] else (255, 255, 255)); y += lh
         T(f"Modo {d['mode'] + 1}/{len(MODES)}: {MODES[d['mode']]}   Preset: {d['preset']}", cyan); y += lh
         fl = (["AUTOPILOT"] if P.get("autopilot") else []) + (["CONGELADO"] if P["freeze"] else []) + ["MIDI OK" if d["midi"] else "sin MIDI"]
         T(" | ".join(fl), yel); y += lh + 4

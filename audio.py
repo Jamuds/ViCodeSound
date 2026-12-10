@@ -1,4 +1,4 @@
-"""Captura de audio para HT-Viz.
+"""Captura de audio para ViCodeSound.
 
 Micrófono/entrada: soundcard.
 Windows Loopback: PyAudioWPatch (endpoint WASAPI loopback real).
@@ -109,7 +109,7 @@ def find_device(part=None, source="loopback"):
     En algunos equipos Windows, soundcard.default_microphone() provoca una
     aserción nativa de PortAudio cuando Windows no publica un defaultInputDevice
     válido. Enumerar los dispositivos físicos y elegir uno explícitamente evita
-    esa consulta global y permite iniciar HT-Viz aunque no haya micrófono
+    esa consulta global y permite iniciar ViCodeSound aunque no haya micrófono
     predeterminado configurado.
     """
     try:
@@ -146,7 +146,7 @@ def find_device(part=None, source="loopback"):
 
 class AudioCapture(threading.Thread):
     def __init__(self, cfg):
-        super().__init__(daemon=True, name="HTViz-AudioCapture")
+        super().__init__(daemon=True, name="ViCodeSound-AudioCapture")
         self.cfg = dict(cfg)
         self.q = queue.Queue(maxsize=32)
         self.stereo_q = queue.Queue(maxsize=128)

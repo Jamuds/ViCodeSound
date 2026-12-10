@@ -312,7 +312,7 @@ def main():
             _save_recording(recorder)
         else:
             say("Guardando video…")
-            threading.Thread(target=_save_recording, args=(recorder,), daemon=True, name="HTViz-Save").start()
+            threading.Thread(target=_save_recording, args=(recorder,), daemon=True, name="ViCodeSound-Save").start()
 
     def toggle_recording():
         if rec["saving"]:
@@ -618,7 +618,7 @@ def main():
         if now - cap_t > 0.5:
             cap_t = now
             rec_label = " | ● REC" if rec.get("obj") and rec["obj"].active else (" | guardando…" if rec["saving"] else "")
-            pygame.display.set_caption(f"{'[SIN AUDIO] ' if was_silent else ''}HT-Viz | {clock.get_fps():.0f} FPS | BPM {an.bpm:.1f} | modo {mode['a']+1} | learn: {midi.learn}{rec_label}")
+            pygame.display.set_caption(f"{'[SIN AUDIO] ' if was_silent else ''}ViCodeSound | {clock.get_fps():.0f} FPS | BPM {an.bpm:.1f} | modo {mode['a']+1} | learn: {midi.learn}{rec_label}")
     if rec["saving"]:                                          # no perder el MP4 al cerrar con ESC
         log.info("Esperando a que termine de guardarse el video…")
         deadline = time.time() + 150

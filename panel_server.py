@@ -56,7 +56,7 @@ class PanelServer(threading.Thread):
         except Exception: pass
 
 PAGE = r'''<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HT-Viz control</title><style>
+<title>ViCodeSound control</title><style>
 body{margin:0 auto;max-width:760px;background:#0b0b10;color:#f2f2f5;font:14px system-ui,sans-serif;padding:10px}
 h4{margin:14px 0 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.6}
 .row{display:flex;flex-wrap:wrap;gap:6px}

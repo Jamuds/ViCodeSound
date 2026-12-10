@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-title HT-Viz - instalación
+title ViCodeSound - instalación
 
 where py >nul 2>nul
 if errorlevel 1 (
@@ -34,5 +34,5 @@ if errorlevel 1 (
 )
 
 echo.
-echo Listo. Abre run.bat para iniciar HT-Viz.
+echo Listo. Abre run.bat para iniciar ViCodeSound.
 pause

@@ -1,4 +1,4 @@
-"""Prueba independiente de WASAPI Loopback para HT-Viz."""
+"""Prueba independiente de WASAPI Loopback para ViCodeSound."""
 import time
 import numpy as np
 import pyaudiowpatch as pyaudio

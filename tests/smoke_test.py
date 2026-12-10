@@ -1,4 +1,4 @@
-"""Pruebas rápidas de HT-Viz (sin hardware de audio ni controladora).
+"""Pruebas rápidas de ViCodeSound (sin hardware de audio ni controladora).
 
 Uso:
     python tests/smoke_test.py

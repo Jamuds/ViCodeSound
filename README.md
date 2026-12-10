@@ -4,7 +4,7 @@
 espectro en 6 bandas, BPM y rejilla de beats, control por teclado / MIDI / panel web, y grabación MP4
 con audio estéreo.
 
-![Los 10 modos de HT-Viz](docs/preview.jpg)
+![Los 10 modos de ViCodeSound](docs/preview.jpg)
 
 ## Qué hace
 
@@ -148,7 +148,7 @@ se pierden los comentarios). La tecla `S` sí reescribe `config.yaml` con el pre
 ## Grabación
 
 `F4` (o el botón del panel) inicia la grabación de la imagen final —postproceso, logo y HUD incluidos—
-con audio estéreo sincronizado, en `recordings/HTViz_AAAAMMDD_HHMMSS.mp4`. La codificación es en vivo
+con audio estéreo sincronizado, en `recordings/ViCodeSound_AAAAMMDD_HHMMSS.mp4`. La codificación es en vivo
 (H.264 + AAC), así que el archivo queda listo al detener y no ocupa espacio sin comprimir.
 
 El cierre del MP4 tarda unos segundos y ocurre en segundo plano: la sesión sigue fluida y el panel
@@ -196,4 +196,5 @@ tests/            pruebas sin hardware
 
 ## Licencia
 
-Por definir. Si no se indica lo contrario, © JUKU.
+MIT © 2026 JUKU. Puedes usarlo, modificarlo y redistribuirlo conservando el aviso de autoría;
+los términos completos están en [LICENSE](LICENSE).
