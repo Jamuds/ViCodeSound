@@ -1,0 +1,81 @@
+active: hardtechno
+
+window:
+  w: 1280
+  h: 720
+  fps: 60
+  fullscreen: false
+  display: 0
+  scale: 1.0          # resolucion interna (0.75 = 56% de los pixeles); 1.0 = nitidez maxima
+  auto_scale: true    # baja sola si los FPS caen de 45 y recupera nitidez si no ayuda
+
+audio:
+  source: loopback    # mic | loopback | input
+  device: null        # null = dispositivo predeterminado
+  samplerate: 48000
+  hop: 512
+  bpm_min: 120        # rango de tempo: bpm_min .. 2*bpm_min (120-240 por defecto)
+
+midi:
+  port: ''            # '' = primera controladora disponible
+
+panel:
+  enabled: true
+  port: 8765
+  lan: false          # true = accesible desde el celular en la misma red Wi-Fi
+  open: false
+  token: ''           # fijo = el enlace no cambia entre sesiones
+
+recording:
+  dir: ''             # vacío = carpeta "recordings" junto al programa (acepta ruta absoluta)
+  fps: 30
+  crf: 20             # 18 = mas calidad y mas peso, 23 = mas liviano
+  preset: veryfast
+
+jog_gain: 0.12
+jog_invert: false
+
+logo:
+  text: ''            # si pones texto Y imagen, se apilan (imagen arriba)
+  image: logo.png     # PNG con transparencia junto a main.py
+  position: bottom-right
+  size: 0.15
+  color: [255, 40, 60]
+  opacity: 0.9
+  split: 1.0
+  font: impact,arialblack,arial
+  bold: false
+  mode: auto          # off | on | auto (drops y cada 32 beats)
+
+presets:
+  hardtechno:
+    mode: 0
+    autopilot: true
+    intensity: 1.0
+    speed: 1.2
+    glitch: 0.6
+    feedback: 0.48
+    chroma: 1.2
+    smooth: 0.7
+    gains: [1.3, 1.1, 1.0, 1.0, 1.1, 1.2]
+  industrial:
+    mode: 3
+    autopilot: false
+    intensity: 0.9
+    speed: 1.0
+    glitch: 0.9
+    feedback: 0.88
+    chroma: 2.0
+    smooth: 0.8
+    gains: [1.5, 1.2, 0.9, 0.9, 1.0, 1.0]
+  minimal_dark:
+    mode: 1
+    autopilot: false
+    intensity: 1.0
+    speed: 0.8
+    glitch: 0.0
+    feedback: 0.14
+    chroma: 2.8
+    expo: 1.0
+    smooth: 0.72
+    gains: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]

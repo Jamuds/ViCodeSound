@@ -1,0 +1,41 @@
+match: DDJ-400
+map:
+  control_change|0|4: intensity
+  control_change|1|4: speed
+  control_change|6|31: mode
+  control_change|0|19: chroma
+  control_change|1|19: glitch
+  control_change|0|15: gain0
+  control_change|0|11: gain3
+  control_change|0|7: gain5
+  control_change|1|15: gain1
+  control_change|1|11: gain2
+  control_change|1|7: gain4
+  control_change|6|24: gain_all
+  control_change|6|23: feedback
+  control_change|4|34: freeze
+  note_on|0|11: mark_phrase
+  note_on|1|11: mark_phrase
+  note_on|7|48: hold_flash
+  note_on|7|49: hold_strobe
+  note_on|7|50: hold_invert
+  note_on|7|51: hold_pixelate
+  note_on|7|52: toggle_mirror
+  control_change|0|33: jog
+  control_change|1|33: jog
+  note_on|0|54: hold_jogtouch
+  note_on|1|54: hold_jogtouch
+  control_change|4|2: hue
+  note_on|9|48: hold_flash
+  note_on|9|49: hold_strobe
+  note_on|9|50: hold_invert
+  note_on|9|51: hold_pixelate
+  note_on|9|52: toggle_mirror
+  control_change|0|33: jog
+  control_change|1|33: jog
+  note_on|0|54: hold_jogtouch
+  note_on|1|54: hold_jogtouch
+leds:
+  type: note_on
+  channel: 7
+  first_note: 0
