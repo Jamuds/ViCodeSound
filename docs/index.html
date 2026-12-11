@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ViCodeSound — Visuales generativos para hard techno</title>
+<meta name="description" content="ViCodeSound convierte lo que suena en tu cabina en visuales generativos a 60 FPS: diez escenas, rejilla de beats, MIDI y grabación MP4. Para Windows, sin instalación.">
+<meta property="og:title" content="ViCodeSound — Visuales generativos para hard techno">
+<meta property="og:description" content="Diez escenas, sincronía por beat y control desde el móvil. Un solo ejecutable para tu proyector.">
+<meta property="og:image" content="assets/hero.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#top">
+    <img src="assets/icon.png" alt="" class="brand-mark">
+    <span>ViCodeSound</span>
+  </a>
+  <nav class="nav-links">
+    <a href="#programa">Programa</a>
+    <a href="#escenas">Escenas</a>
+    <a href="#como">Cómo funciona</a>
+    <a href="#descarga">Descarga</a>
+  </nav>
+  <a class="nav-cta" href="https://github.com/Jamuds/ViCodeSound/releases/latest">Descargar</a>
+</header>
+
+<main id="top">
+
+  <section class="hero">
+    <div class="hero-media" role="img" aria-label="Anillos de luz reactivos al audio"></div>
+    <div class="hero-veil"></div>
+    <div class="hero-content reveal">
+      <p class="eyebrow">Visuales generativos para hard techno</p>
+      <h1>Tu set,<br><em>hecho imagen.</em></h1>
+      <p class="lede">ViCodeSound escucha lo que pinchan y dibuja en tiempo real
+        sobre el proyector: diez escenas, rejilla de beats y control MIDI, a 60 FPS.</p>
+      <div class="actions">
+        <a class="btn btn-gold" href="https://github.com/Jamuds/ViCodeSound/releases/latest">
+          Descargar para Windows
+        </a>
+        <a class="btn btn-ghost" href="#escenas">Ver escenas</a>
+      </div>
+      <p class="meta">Windows 10 / 11 · 94 MB · Sin instalación · Código abierto (MIT)</p>
+    </div>
+    <div class="hero-scroll" aria-hidden="true"><span></span></div>
+  </section>
+
+  <section class="section" id="programa">
+    <div class="wrap split">
+      <div class="copy reveal">
+        <p class="eyebrow">El programa</p>
+        <h2>Diseñado para la cabina,<br>no para el salón.</h2>
+        <p class="body">Captura la salida de tu mesa sin cables extra, detecta el pulso y mantiene
+          la imagen pegada al beat. Todo en un ejecutable: abres, suena, proyectas.</p>
+        <ul class="features">
+          <li><span class="num">01</span><div><strong>Audio del sistema</strong>
+            <p>Loopback WASAPI: lo que suena en Rekordbox, sin modo exclusivo y sin interfaz extra.</p></div></li>
+          <li><span class="num">02</span><div><strong>Beat y frase</strong>
+            <p>BPM estable, rejilla que se reengancha en cada drop y cambios cuantizados a compás.</p></div></li>
+          <li><span class="num">03</span><div><strong>MIDI de verdad</strong>
+            <p>Perfil de DDJ-400 incluido, aprendizaje con una tecla y LEDs de la controladora.</p></div></li>
+          <li><span class="num">04</span><div><strong>Se graba en MP4</strong>
+            <p>H.264 + AAC con el audio estéreo ya sincronizado. Listo para subir.</p></div></li>
+        </ul>
+      </div>
+      <figure class="media reveal">
+        <img src="assets/scene-kaleido.jpg" alt="Escena Caleidoscopio" loading="lazy">
+        <figcaption>Caleidoscopio · escena 03</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="escenas">
+    <div class="wrap">
+      <div class="head reveal">
+        <p class="eyebrow">Escenas</p>
+        <h2>Diez mundos.<br>Tú eliges cuáles entran.</h2>
+        <p class="body narrow">Activa o apaga escenas desde el panel y el programa —autopilot,
+          crossfader y teclas— recorrerá solo las que dejes encendidas.</p>
+      </div>
+      <div class="gallery">
+        <figure class="card reveal">
+          <img src="assets/hero.jpg" alt="Anillos concéntricos de neón" loading="lazy">
+          <figcaption><span>01</span>Anillos</figcaption>
+        </figure>
+        <figure class="card reveal">
+          <img src="assets/scene-bars.jpg" alt="Barras radiales" loading="lazy">
+          <figcaption><span>02</span>Barras radiales</figcaption>
+        </figure>
+        <figure class="card reveal">
+          <img src="assets/scene-kaleido.jpg" alt="Caleidoscopio" loading="lazy">
+          <figcaption><span>03</span>Caleidoscopio</figcaption>
+        </figure>
+        <figure class="card reveal">
+          <img src="assets/scene-tunnel.jpg" alt="Túnel infinito" loading="lazy">
+          <figcaption><span>06</span>Túnel</figcaption>
+        </figure>
+        <figure class="card reveal">
+          <img src="assets/scene-lasers.jpg" alt="Láseres" loading="lazy">
+          <figcaption><span>07</span>Láseres</figcaption>
+        </figure>
+        <figure class="card reveal">
+          <img src="assets/scene-particles.jpg" alt="Partículas" loading="lazy">
+          <figcaption><span>08</span>Partículas</figcaption>
+        </figure>
+      </div>
+      <div class="chips reveal">
+        <span>Grid 3D</span><span>Metaballs</span><span>Orgánico</span><span>Polígonos</span>
+        <span class="chips-note">y cuatro más</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="panel">
+    <div class="wrap split split-reverse">
+      <figure class="panel-mock reveal">
+        <div class="pm-bar"><span>182 BPM</span><span>60 FPS</span><span>hardtechno</span><span class="pm-live">● audio ok</span></div>
+        <div class="pm-head"><span>Escenas</span><span>6/10 activas</span></div>
+        <div class="pm-grid">
+          <figure class="on"><img src="assets/thumb-00.jpg" alt=""><figcaption>Anillos</figcaption></figure>
+          <figure class="on"><img src="assets/thumb-01.jpg" alt=""><figcaption>Barras</figcaption></figure>
+          <figure class="off"><img src="assets/thumb-02.jpg" alt=""><figcaption>Caleidoscopio</figcaption></figure>
+          <figure class="on"><img src="assets/thumb-03.jpg" alt=""><figcaption>Grid 3D</figcaption></figure>
+          <figure class="off"><img src="assets/thumb-04.jpg" alt=""><figcaption>Metaballs</figcaption></figure>
+          <figure class="on"><img src="assets/thumb-05.jpg" alt=""><figcaption>Túnel</figcaption></figure>
+          <figure class="on"><img src="assets/thumb-06.jpg" alt=""><figcaption>Láseres</figcaption></figure>
+          <figure class="on"><img src="assets/thumb-07.jpg" alt=""><figcaption>Partículas</figcaption></figure>
+          <figure class="off"><img src="assets/thumb-08.jpg" alt=""><figcaption>Orgánico</figcaption></figure>
+          <figure class="off"><img src="assets/thumb-09.jpg" alt=""><figcaption>Polígonos</figcaption></figure>
+        </div>
+      </figure>
+      <div class="copy reveal">
+        <p class="eyebrow">El panel</p>
+        <h2>Tu cabina,<br>en el bolsillo.</h2>
+        <p class="body">El panel se abre en el navegador, en otra pantalla o en el móvil conectado
+          a la misma red. Escenas, efectos, presets, niveles y grabación: todo a un toque.</p>
+        <ul class="plain">
+          <li>F12 lo abre al instante en el PC.</li>
+          <li>Con <code>lan: true</code>, desde el móvil sin instalar nada.</li>
+          <li>El HUD se oculta en pantalla completa: el proyector queda limpio.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="como">
+    <div class="wrap">
+      <div class="head reveal">
+        <p class="eyebrow">Cómo funciona</p>
+        <h2>Tres pasos, cero fricción.</h2>
+      </div>
+      <ol class="steps">
+        <li class="reveal"><span class="step-num">01</span>
+          <h3>Captura</h3>
+          <p>Elige la salida de tu mesa o el micrófono. El loopback escucha el sistema
+            sin pedir modo exclusivo.</p></li>
+        <li class="reveal"><span class="step-num">02</span>
+          <h3>Analiza</h3>
+          <p>Seis bandas, kick, carácter y una rejilla de beats que se reengancha
+            sola en cada drop.</p></li>
+        <li class="reveal"><span class="step-num">03</span>
+          <h3>Dibuja</h3>
+          <p>La GPU compone la escena, el feedback y el postproceso: 60 FPS estables
+            en 720p o 1080p.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" id="cabina">
+    <div class="wrap split">
+      <div class="copy reveal">
+        <p class="eyebrow">En cabina</p>
+        <h2>Todo a mano,<br>nada en el camino.</h2>
+        <p class="body">Los controles están pensados para tocar sin mirar: una mano en la mesa,
+          la otra en los visuales. Y si prefieres la controladora, se aprende sola.</p>
+        <div class="keys">
+          <span><kbd>1</kbd>–<kbd>6</kbd> escenas</span>
+          <span><kbd>,</kbd> <kbd>.</kbd> recorrer</span>
+          <span><kbd>Espacio</kbd> congelar</span>
+          <span><kbd>B</kbd> blackout</span>
+          <span><kbd>A</kbd> autopilot</span>
+          <span><kbd>T</kbd> frase</span>
+          <span><kbd>Q</kbd> cuantizar</span>
+          <span><kbd>P</kbd> pulso</span>
+          <span><kbd>W</kbd> logo</span>
+          <span><kbd>F4</kbd> grabar</span>
+          <span><kbd>F12</kbd> panel</span>
+          <span><kbd>L</kbd> MIDI learn</span>
+        </div>
+      </div>
+      <figure class="media reveal">
+        <img src="assets/scene-lasers.jpg" alt="Escena Láseres" loading="lazy">
+        <figcaption>Láseres · escena 07</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="grabacion">
+    <div class="wrap split split-reverse">
+      <figure class="media reveal">
+        <img src="assets/scene-tunnel.jpg" alt="Escena Túnel" loading="lazy">
+        <figcaption>Túnel · escena 06</figcaption>
+      </figure>
+      <div class="copy reveal">
+        <p class="eyebrow">Grabación</p>
+        <h2>Tu sesión,<br>en un archivo.</h2>
+        <p class="body">Pulsa F4 y se graba la imagen final —postproceso, logo y HUD incluidos—
+          con el audio estéreo ya sincronizado. H.264 y AAC en un MP4 que se comparte tal cual.</p>
+        <ul class="plain">
+          <li>1080p a 30 FPS con calidad ajustable.</li>
+          <li>Codificación en vivo: no ocupa disco de más.</li>
+          <li>El cierre del archivo ocurre en segundo plano: la sesión no se corta.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="descarga">
+    <div class="wrap download">
+      <div class="copy reveal">
+        <p class="eyebrow">Descarga</p>
+        <h2>Un ejecutable.<br>Nada que instalar.</h2>
+        <p class="body">Descomprime, abre y proyecta. La primera vez crea su configuración
+          junto al ejecutable; tus presets, tu logo y tus controles MIDI viven ahí.</p>
+        <ul class="plain">
+          <li>Windows 10 / 11 de 64 bits.</li>
+          <li>GPU con OpenGL 3.3 (cualquier gráfica de los últimos años).</li>
+          <li>Python 3.12 solo si prefieres ejecutarlo desde el código.</li>
+        </ul>
+      </div>
+      <div class="download-card reveal">
+        <p class="dc-label">ViCodeSound para Windows</p>
+        <p class="dc-version">v3.1</p>
+        <a class="btn btn-gold wide" href="https://github.com/Jamuds/ViCodeSound/releases/latest">
+          Descargar .ZIP · 94 MB
+        </a>
+        <p class="dc-note">Sin instalador. Sin cuenta. Sin suscripción.</p>
+        <a class="dc-link" href="https://github.com/Jamuds/ViCodeSound">Ver el código en GitHub →</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <img src="assets/icon.png" alt="">
+      <span>ViCodeSound</span>
+    </div>
+    <p>Visuales para hard techno. Hecho en Bogotá.</p>
+    <p class="footer-meta">© 2026 JUKU · MIT · <a href="https://github.com/Jamuds/ViCodeSound">GitHub</a></p>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>
