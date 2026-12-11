@@ -11,7 +11,7 @@ map:
   control_change|1|15: gain1
   control_change|1|11: gain2
   control_change|1|7: gain4
-  control_change|6|24: gain_all
+  control_change|6|24: feedback
   control_change|6|23: feedback
   control_change|4|34: freeze
   note_on|0|11: mark_phrase
@@ -31,10 +31,13 @@ map:
   note_on|9|50: hold_invert
   note_on|9|51: hold_pixelate
   note_on|9|52: toggle_mirror
-  control_change|0|33: jog
-  control_change|1|33: jog
-  note_on|0|54: hold_jogtouch
-  note_on|1|54: hold_jogtouch
+  note_on|9|53: zoomk
+  note_on|7|55: cycle_logo
+  note_on|9|55: cycle_logo
+  note_on|7|54: cycle_pulse
+  note_on|7|53: zoomk
+  note_on|9|54: cycle_pulse
+  note_on|4|71: spin
 leds:
   type: note_on
   channel: 7

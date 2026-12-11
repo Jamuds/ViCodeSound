@@ -10,16 +10,30 @@ con audio estéreo.
 
 - **10 modos visuales** en tiempo real (OpenGL 3.3): anillos, barras radiales, caleidoscopio, grid 3D,
   metaballs, túnel, láseres, partículas, orgánico y polígonos.
+- **Selección de escenas**: elige en el panel qué visuales entran en la sesión; el autopilot, el
+  crossfader y las teclas recorren solo las activas.
 - **Análisis de audio en vivo** desde Windows Loopback (lo que suena en Rekordbox), micrófono o entrada
   de línea. Sin modo exclusivo: puedes seguir usando tu interfaz.
 - **BPM + rejilla de beats** con reenganche automático en cada drop, frases de 8/16/32/64 beats y
-  cambios de modo cuantizados al compás.
+  cambios de modo cuantizados al compás. El tempo se detecta con un peine de armónicos sobre todos
+  los onsets, así que no se dobla cuando el tema lleva kick y bajo en el mismo beat.
 - **Efectos**: flash, strobe a corcheas, inversión, pixelado, espejo, rotación de color, zoom con el
   kick, giro por sub-bajo y scratch con el jog wheel.
 - **MIDI**: perfiles YAML (Pioneer DDJ-400 incluida), aprendizaje con la tecla `L` y LEDs.
 - **Panel web** para controlar todo desde otra pantalla o el celular en la misma red.
 - **Logo / nombre** con glitch al ritmo, en texto o PNG con transparencia.
 - **Grabación MP4** (H.264 + AAC) de la imagen final con el audio sincronizado.
+
+## Escenas
+
+El panel web abre con una **galería de miniaturas**, una por escena. Toca una para activarla o
+desactivarla: las apagadas se ven en gris y el programa no entra en ellas ni con autopilot, ni con
+`,`, `.`, ni con el crossfader. Siempre queda al menos una activa.
+
+- Las miniaturas las genera el propio motor al arrancar (sin imágenes externas).
+- La selección se guarda en `state.json` y se recupera en el siguiente arranque.
+- `1`–`6` saltan a las seis primeras escenas activas.
+- El HUD muestra `Escena 2/5`, es decir, posición dentro de las que tienes activas.
 
 ## Requisitos
 
@@ -43,6 +57,27 @@ pip install -r requirements.txt
 python main.py
 ```
 
+## Versión empaquetada (.exe)
+
+Para un PC sin Python, descarga el ZIP de la sección **Releases**, descomprímelo y ejecuta
+`ViCodeSound.exe`. La primera vez crea `config.yaml`, `logo.png` y `profiles\` junto al ejecutable;
+`F12` abre el panel y los registros quedan en `logs\session.log`.
+
+- No borres ni muevas `_internal\`: son las librerías (incluido ffmpeg para grabar).
+- Windows puede avisar de “aplicación desconocida” porque el ejecutable no está firmado:
+  *Más información → Ejecutar de todas formas*.
+- El primer arranque tarda ~15 s.
+
+Para compilarlo tú mismo:
+
+```powershell
+pip install pyinstaller
+powershell -ExecutionPolicy Bypass -File build_exe.ps1
+```
+
+El resultado queda en `dist\ViCodeSound\` (~240 MB).
+
+
 ## Primer arranque
 
 ```bat
@@ -61,7 +96,7 @@ RMS en dBFS mientras suena música. Si Rekordbox está en modo exclusivo, desact
 
 | Tecla | Acción |
 |---|---|
-| `1`–`6` | Modos 1–6 · `,` `.` recorren los 10 modos |
+| `1`–`6` | Primera a sexta escena activa · `,` `.` recorren las activas |
 | `F1`–`F3` | Presets · `R` restaura · `S` guarda el preset actual |
 | `Espacio` | Congelar imagen |
 | `B` / `A` | Blackout / autopilot |
@@ -138,6 +173,7 @@ Todo se ajusta en `config.yaml`:
 | `panel.*` | Puerto, acceso LAN, abrir solo y token fijo |
 | `recording.dir` | Carpeta de los MP4 (vacío = `recordings/` junto al programa) |
 | `recording.fps/crf/preset` | Calidad y peso del MP4 |
+| `recording.offset_ms` | Ajuste fino si el audio sale adelantado (+) o atrasado (−) |
 | `jog_gain`, `jog_invert` | Sensibilidad y sentido del jog wheel |
 | `logo.*` | Texto/PNG, posición, tamaño, color, modo y glitch |
 | `presets` | Valores guardados de cada preset |

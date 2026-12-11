@@ -1,6 +1,6 @@
 """HUD informativo: se dibuja con pygame.font a una textura y se superpone con alpha. TAB: apagado / info / info+ayuda."""
 import numpy as np, pygame, moderngl
-MODES = ["Anillos", "Barras radiales", "Caleidoscopio", "Grid 3D", "Metaballs", "Tunel", "Laseres", "Particulas", "Organico", "Poligonos"]
+from scenes import NAMES as MODES
 BAND = ["SUB", "BAJOS", "MED-BAJ", "MEDIOS", "MED-AGU", "AGUDOS"]
 COL = [(255, 40, 60), (255, 110, 30), (255, 245, 235), (0, 230, 255), (40, 130, 255), (255, 255, 255)]
 HELP = ["1-6 modo  ,/. otros modos  F1-F3 preset  R reset  S guardar",
@@ -41,7 +41,9 @@ class Hud:
         P, red, cyan, yel, grn = d["params"], (255, 70, 80), (0, 220, 255), (255, 220, 60), (90, 255, 120)
         def T(txt, col=(235, 235, 235), x=None): L.blit(f.render(txt, True, col), (x0 if x is None else x, y))
         T(f"ViCodeSound  {d['fps']:.0f} FPS  BPM {d['bpm']:.1f}" + ("  [SIN AUDIO]" if d["silent"] else ""), red if d["silent"] else (255, 255, 255)); y += lh
-        T(f"Modo {d['mode'] + 1}/{len(MODES)}: {MODES[d['mode']]}   Preset: {d['preset']}", cyan); y += lh
+        total = d.get("nmodes") or len(MODES)
+        pos = d.get("mode_pos") or (d["mode"] + 1)
+        T(f"Escena {pos}/{total}: {MODES[d['mode']]}   Preset: {d['preset']}", cyan); y += lh
         fl = (["AUTOPILOT"] if P.get("autopilot") else []) + (["CONGELADO"] if P["freeze"] else []) + ["MIDI OK" if d["midi"] else "sin MIDI"]
         T(" | ".join(fl), yel); y += lh + 4
         if d.get("fx"): T("FX: " + d["fx"], red); y += lh

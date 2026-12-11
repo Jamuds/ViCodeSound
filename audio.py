@@ -149,7 +149,7 @@ class AudioCapture(threading.Thread):
         super().__init__(daemon=True, name="ViCodeSound-AudioCapture")
         self.cfg = dict(cfg)
         self.q = queue.Queue(maxsize=32)
-        self.stereo_q = queue.Queue(maxsize=128)
+        self.stereo_q = queue.Queue(maxsize=384)
         self.alive = True
         self.last_data = 0.0
         self.reconnects = 0

@@ -51,13 +51,16 @@ class AVRecorder:
     """
 
     def __init__(self, audio_capture, width: int, height: int, fps: int = 30,
-                 output_dir: str = "recordings", crf: int = 20, preset: str = "veryfast"):
+                 output_dir: str = "recordings", crf: int = 20, preset: str = "veryfast",
+                 offset_ms: float = 0.0):
         self.audio_capture = audio_capture
         # H.264 con yuv420p requiere dimensiones pares.
         self.width = max(2, int(width) - (int(width) % 2))
         self.height = max(2, int(height) - (int(height) % 2))
         self.fps = max(1, int(fps))
         self.sample_rate = int(audio_capture.get_config().get("samplerate", 48000))
+        # Ajuste fino manual: positivo retrasa el audio, negativo lo adelanta.
+        self.offset_samples = int(round(float(offset_ms) / 1000.0 * self.sample_rate))
         self.output_dir = Path(output_dir)
         self.output_path = None
         self.error = ""
@@ -232,8 +235,13 @@ class AVRecorder:
                         continue
                     idx = max(0, int(round((ts - self.started_at) * self.fps)))
                     if last_frame is None:
-                        # Primer frame ocupa el índice cero.
-                        idx = 0
+                        # Si el primer frame llega tarde, se rellena el hueco con ese mismo frame
+                        # para que el video empiece en el instante 0 (si no, todo el video se
+                        # adelanta respecto al audio y se nota "corrido").
+                        idx = min(idx, self.fps * 2)
+                        for _ in range(idx):
+                            out.write(frame)
+                            self._video_frames += 1
                     if idx <= last_index:
                         # No acelerar el video si llegan frames más rápido.
                         continue
@@ -303,6 +311,20 @@ class AVRecorder:
                     start_i = 0
                     if first_block:
                         start_i = max(0, int(round((self.started_at - block_start) * self.sample_rate)))
+                        # Si el primer bloque llega tarde, sin este relleno todo el audio quedaria
+                        # adelantado respecto al video (el tipico "corrido" al empezar a grabar).
+                        lead = block_start - self.started_at
+                        if lead > 0.005:
+                            pad = min(int(round(lead * self.sample_rate)), self.sample_rate * 2)
+                            wav.writeframesraw(b"\x00\x00\x00\x00" * pad)
+                            sample_cursor += pad
+                            log.warning("Grabación: el audio empieza %.0f ms tarde; rellenado con silencio", lead * 1000)
+                        if self.offset_samples:
+                            if self.offset_samples > 0:
+                                wav.writeframesraw(b"\x00\x00\x00\x00" * self.offset_samples)
+                                sample_cursor += self.offset_samples
+                            else:
+                                start_i = min(len(block), start_i - self.offset_samples)
                     end_i = len(block)
                     if math.isfinite(stop_at):
                         end_i = min(end_i, max(0, int(round((stop_at - block_start) * self.sample_rate))))
@@ -317,6 +339,7 @@ class AVRecorder:
                         expected_start = self.started_at + sample_cursor / self.sample_rate
                         gap = block_start - expected_start
                         if gap > real_gap_seconds:
+                            log.warning("Grabación: hueco de audio de %.0f ms (bloques perdidos)", gap * 1000)
                             silence_n = int(round(gap * self.sample_rate))
                             silence = b"\x00\x00\x00\x00" * min(silence_n, self.sample_rate)
                             while silence_n > 0:

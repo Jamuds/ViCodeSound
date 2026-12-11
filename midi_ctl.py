@@ -17,6 +17,7 @@ class Midi(threading.Thread):
         self.p, self.n, self.on_mode, self.want = params, nmodes, on_mode, (port or "")
         self.map, self.leds, self.learn, self.path, self.base = {}, {}, None, None, ""
         self.proc, self.cur, self.wiz, self.connected = None, None, False, False
+        self._stopping = False
         self.jog_cb = lambda d: None                # jog wheel: recibe pasos con signo (+ horario, - antihorario)
         self.actions, self.holds, self.down = {}, {}, {}          # acciones de boton (las registra main.py) y estado pulsado/soltado
     # --- perfiles
@@ -57,28 +58,52 @@ class Midi(threading.Thread):
             self.learn = None
         self.save(); self.wiz = False; log.info("Perfil guardado en %s", self.path)
     # --- supervisor del proceso MIDI
+    def _drain_stderr(self, proc):
+        """Sin esto, cualquier traza del proceso MIDI se perdía y solo veíamos 'codigo 1'."""
+        try:
+            for line in proc.stderr:
+                line = line.rstrip()
+                if line: log.warning("MIDI worker: %s", line)
+        except Exception:
+            pass
+
     def run(self):
-        while True:
+        while not self._stopping:
             self.connected = False
             try:
-                self.proc = subprocess.Popen([sys.executable, "-u", os.path.join(HERE, "midi_worker.py"), self.want],
-                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1,
+                if getattr(sys, "frozen", False):
+                    # .exe empaquetado: se relanza a sí mismo en modo worker
+                    cmd = [sys.executable, "--midi-worker", self.want]
+                else:
+                    cmd = [sys.executable, "-u", os.path.join(HERE, "midi_worker.py"), self.want]
+                self.proc = subprocess.Popen(cmd,
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1,
                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                threading.Thread(target=self._drain_stderr, args=(self.proc,), daemon=True,
+                                 name="ViCodeSound-MidiErr").start()
                 for line in self.proc.stdout:
                     try: self.on_event(json.loads(line))
                     except Exception as e: log.debug("evento MIDI ignorado: %s", e)
-                log.warning("Proceso MIDI terminado (codigo %s). Reinicio en 2 s", self.proc.wait())
+                code = self.proc.wait()
+                if self._stopping:
+                    log.info("MIDI detenido")
+                    break
+                log.warning("El proceso MIDI terminó (código %s). Reinicio en 2 s", code)
             except Exception as e:
+                if self._stopping: break
                 log.warning("MIDI: %s. Reintento en 2 s", e)
             time.sleep(2)
     def stop(self):
         """Cierra el proceso MIDI hijo para no dejar el puerto ocupado al reiniciar."""
+        self._stopping = True
         proc = self.proc
         if proc is None:
             return
         try: proc.stdin.close()
         except Exception: pass
         try: proc.terminate()
+        except Exception: pass
+        try: proc.wait(timeout=2)
         except Exception: pass
 
     def on_event(self, ev):

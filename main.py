@@ -1,5 +1,6 @@
 """Visualizador hard techno. Uso: python main.py [--list]  |  Hotkeys en README."""
-import ctypes, sys, time, logging, os, yaml, queue, threading, json
+import ctypes, sys, time, logging, os, shutil, yaml, queue, threading, json
+os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")   # sin consola (sys.stdout=None) el banner rompe
 import numpy as np, pygame, moderngl
 from audio import AudioCapture, list_audio_devices, _ensure_com
 from analyzer import Analyzer
@@ -8,23 +9,74 @@ from hud import Hud
 from logo import Logo
 from panel_server import PanelServer
 from recording import AVRecorder
+import scenes
 import webbrowser
+from logging.handlers import RotatingFileHandler
 try: ctypes.windll.shcore.SetProcessDpiAwareness(2)      # DPI 4K nitido en Windows 11
 except Exception: pass
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
-from logging.handlers import RotatingFileHandler
+
+
+def app_dir():
+    """Carpeta escribible junto al programa (o al .exe cuando está empaquetado)."""
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(os.path.abspath(sys.executable))
+    return os.path.dirname(os.path.abspath(__file__))
+
+
+def res_dir():
+    """Recursos de solo lectura: carpeta del proyecto o la extraída por PyInstaller."""
+    return getattr(sys, "_MEIPASS", app_dir())
+
+
+BASE, RES = app_dir(), res_dir()
 # Todas las rutas relativas (config.yaml, logs, profiles, recordings) viven junto al programa,
 # aunque se abra desde un acceso directo o desde otra carpeta.
-BASE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(BASE)
 os.makedirs("logs", exist_ok=True)
+
+
+def bootstrap(rel):
+    """Primera ejecución del .exe: copia config/logo/perfiles editables junto al ejecutable."""
+    dst, src = os.path.join(BASE, rel), os.path.join(RES, rel)
+    if os.path.abspath(src) == os.path.abspath(dst) or os.path.exists(dst) or not os.path.exists(src):
+        return
+    os.makedirs(os.path.dirname(dst) or BASE, exist_ok=True)
+    try:
+        shutil.copyfile(src, dst)
+    except OSError:
+        pass
+
+
+for _asset in ("config.yaml", "logo.png", "profiles/ddj-400.yaml"):
+    bootstrap(_asset)
+
+_handlers = [RotatingFileHandler("logs/session.log", maxBytes=2_000_000, backupCount=3, encoding="utf-8")]
+if sys.stderr is not None:                                # sin consola (--noconsole) no hay stderr
+    _handlers.append(logging.StreamHandler())
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s", handlers=_handlers)
+
+if getattr(sys, "frozen", False):
+    try:                                                   # .exe con consola: ocultarla al arrancar
+        _console = ctypes.windll.kernel32.GetConsoleWindow()
+        if _console:
+            ctypes.windll.user32.ShowWindow(_console, 0)
+    except Exception:
+        pass
 import faulthandler; _crash = open("logs/crash.log", "a"); faulthandler.enable(_crash)   # volcado si hay fallo nativo
-logging.getLogger().addHandler(RotatingFileHandler("logs/session.log", maxBytes=2_000_000, backupCount=3, encoding="utf-8"))
+if os.environ.get("VCS_TEMPO_DEBUG"):                        # diagnostico de BPM en session.log
+    logging.getLogger("tempo").setLevel(logging.DEBUG)
 try:
     import psutil; PROC = psutil.Process()
 except Exception: PROC = None
 log = logging.getLogger("main")
-NMODES = 10
+
+def out(msg=""):
+    """print que no rompe cuando el .exe se compila sin consola (sys.stdout es None)."""
+    try:
+        if sys.stdout is not None: print(msg)
+    except Exception:
+        pass
+NMODES = len(scenes.NAMES)
 NBANDS = 6
 PARAM_DEFAULTS = dict(intensity=1.0, speed=1.0, glitch=0.5, feedback=0.5, chroma=1.2, smooth=0.7,
                       expo=1.0, sync=16, quant=0, hue=0.0, spin=0.0, zoomk=1.0, bsync=0.7,
@@ -63,21 +115,24 @@ def save_config(cfg):
         yaml.safe_dump(cfg, f, sort_keys=False, allow_unicode=True)
     os.replace(tmp, "config.yaml")
 
-def load_state_audio(cfg):
-    """La fuente/dispositivo elegidos se guardan aparte (state.json) para no reescribir
-    config.yaml en cada salida: así los comentarios del archivo se conservan."""
+def load_state(cfg):
+    """Estado de sesión fuera de config.yaml (así sus comentarios se conservan):
+    fuente/dispositivo de audio y escenas habilitadas."""
+    saved_scenes = None
     try:
         with open("state.json", encoding="utf-8") as f:
-            audio = (json.load(f) or {}).get("audio") or {}
+            data = json.load(f) or {}
+        audio = data.get("audio") or {}
         if isinstance(audio, dict): cfg["audio"].update(audio)
+        if isinstance(data.get("scenes"), list): saved_scenes = data["scenes"]
     except (OSError, ValueError):
         pass
-    return cfg
+    return cfg, saved_scenes
 
-def save_state_audio(cfg):
+def save_state(cfg, enabled):
     tmp = "state.json.tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump({"audio": cfg["audio"]}, f, ensure_ascii=False, indent=2)
+        json.dump({"audio": cfg["audio"], "scenes": sorted(enabled)}, f, ensure_ascii=False, indent=2)
     os.replace(tmp, "state.json")
 
 VERT = """#version 330
@@ -171,6 +226,54 @@ def U(prog, name, v):
         else: prog[name].value = v
     except KeyError: pass
 
+def build_thumbs(ctx, ps, pp, vs, vp, size=(256, 144), frames=5):
+    """Miniaturas de las escenas para la galería del panel web. Se renderizan una vez al
+    arrancar (256x144, unos milisegundos) y se sirven como JPEG desde el panel."""
+    import io
+    w, h = size
+    tex = [ctx.texture((w, h), 4, dtype="f2") for _ in range(2)]
+    for t_ in tex: t_.repeat_x = t_.repeat_y = False
+    fbos = [ctx.framebuffer([t_]) for t_ in tex]
+    out_tex = ctx.texture((w, h), 4, dtype="f2")
+    out_fbo = ctx.framebuffer([out_tex])
+    b = np.array([0.85, 0.70, 0.55, 0.50, 0.45, 0.35], "f4")
+    pk = np.array([0.95, 0.80, 0.65, 0.60, 0.55, 0.45], "f4")
+    thumbs = {}
+    try:
+        for mode in range(NMODES):
+            current, drawn = 0, 0
+            for frame in range(frames):
+                fbos[current].use()
+                tex[1 - current].use(0)
+                ps["res"].value = (float(w), float(h))
+                for name, value in (("t", 4.0 + mode * 0.9 + frame * 0.2), ("kick", 0.8), ("inten", 0.95),
+                                    ("fb", 0.5), ("drop", 0.2), ("b", b), ("pk", pk), ("ma", mode), ("mb", mode),
+                                    ("xf", 0.0), ("prev", 0), ("rot", 0.35), ("zk", 1.0), ("bp", 0.7),
+                                    ("h8", 0.5), ("h16", 0.25), ("ph", 0.12), ("bar", 0.35), ("bt", 1.8)):
+                    U(ps, name, value)
+                vs.render(moderngl.TRIANGLE_STRIP)
+                drawn, current = current, 1 - current
+            # mismo postproceso que en pantalla: sin esto las miniaturas salen quemadas
+            out_fbo.use()
+            tex[drawn].use(0)
+            for name, value in (("tex", 0), ("t", 4.0), ("kick", 0.8), ("chroma", 1.1), ("expo", 1.05),
+                                ("hue", 0.0), ("inv", 0.0), ("flash", 0.0), ("mir", 0.0), ("pix", 0.0),
+                                ("asp", h / w), ("glitch", 0.1)):
+                U(pp, name, value)
+            vp.render(moderngl.TRIANGLE_STRIP)
+            raw = out_fbo.read(components=3, alignment=1)
+            surface = pygame.transform.flip(pygame.image.frombuffer(raw, (w, h), "RGB"), False, True)
+            buf = io.BytesIO()
+            pygame.image.save(surface, buf, "thumb.jpg")
+            thumbs[mode] = buf.getvalue()
+    finally:
+        for f in fbos: f.release()
+        for t_ in tex: t_.release()
+        out_fbo.release(); out_tex.release()
+        ctx.screen.use()
+        ctx.viewport = (0, 0, ctx.screen.size[0], ctx.screen.size[1])
+    return thumbs
+
 def main():
     # Desarrollo / CI: --hidden abre el contexto sin ventana visible y --frames N cierra solo.
     hidden = "--hidden" in sys.argv
@@ -183,24 +286,25 @@ def main():
     try:
         with open("config.yaml", encoding="utf-8") as f: cfg = yaml.safe_load(f)
     except FileNotFoundError:
-        print("No encuentro config.yaml junto a main.py. Restaura el archivo de configuración.")
+        out("No encuentro config.yaml junto a main.py. Restaura el archivo de configuración.")
         return 1
     except yaml.YAMLError as exc:
-        print("config.yaml tiene un error de formato:\n" + str(exc))
+        out("config.yaml tiene un error de formato:\n" + str(exc))
         return 1
     if "--list" in sys.argv:
         devices = list_audio_devices(scan=True)
-        print("ENTRADAS / MICROFONOS:")
-        for name in devices["inputs"]: print("  " + name)
-        print("LOOPBACKS:")
-        for name in devices["loopbacks"]: print("  " + name)
+        out("ENTRADAS / MICROFONOS:")
+        for name in devices["inputs"]: out("  " + name)
+        out("LOOPBACKS:")
+        for name in devices["loopbacks"]: out("  " + name)
         return 0
     cfg.setdefault("window", {})
     cfg.setdefault("audio", {})
     cfg.setdefault("presets", {})
-    load_state_audio(cfg)
+    cfg, saved_scenes = load_state(cfg)
+    enabled = set(scenes.normalize(saved_scenes if saved_scenes is not None else range(NMODES)))
     if not cfg["presets"] or cfg.get("active") not in cfg["presets"]:
-        print("config.yaml no tiene presets válidos (revisa 'active' y 'presets').")
+        out("config.yaml no tiene presets válidos (revisa 'active' y 'presets').")
         return 1
     names = list(cfg["presets"]); st = {"i": names.index(cfg["active"])}
     params = normalize_params(dict(cfg["presets"][names[st["i"]]]))
@@ -232,6 +336,7 @@ def main():
     if logo and not logo.ok: logo = None
     params["logo"] = {"off": 0, "on": 1, "auto": 2}.get(str(lg.get("mode", "auto")).lower(), 2)
     hud = Hud(ctx, quad); hud.resize(W, H); hud.level = 0 if cfg["window"]["fullscreen"] else 1   # en pantalla completa (proyector) el HUD arranca oculto
+    thumbs = build_thumbs(ctx, ps, pp, vs, vp)              # miniaturas para la galería del panel
     # escala de render (1.0 = resolucion completa). Si bajarla no mejora los FPS, se vuelve a 1.0;
     # si los FPS se recuperan, la nitidez vuelve sola.
     base_scale = float(cfg["window"].get("scale", 1.0))
@@ -246,16 +351,26 @@ def main():
     # --- hilos: captura -> analisis -> render (cola)
     cap = AudioCapture(cfg["audio"]); cap.start()
     an = Analyzer(cap.q, cfg["audio"], params); an.start()
-    rec = {"obj": None, "saving": False, "last_frame": 0.0, "error": "", "last_path": ""}
+    rec = {"obj": None, "saving": False, "starting": False, "last_frame": 0.0, "error": "", "last_path": ""}
     record_commands = queue.Queue()
     audio_at_start = dict(cfg["audio"])
-    mode = {"a": params["mode"], "b": params["mode"], "t0": 0.0}
+    def screen_size():
+        """Tamaño real del drawable OpenGL (no el de la ventana): moderngl cachea el suyo al
+        crear el contexto y tras redimensionar hay que refrescarlo o screen.read() miente."""
+        return ctx.screen.size
+    mode = {"a": scenes.pick(params["mode"], enabled), "b": scenes.pick(params["mode"], enabled), "t0": 0.0}
+    scenes_at_start = set(enabled)
     def set_mode(m):
+        m = scenes.pick(m, enabled)
         if m != mode["a"] and mode["b"] == mode["a"]: mode["b"], mode["t0"] = m, time.time()
     req = {"m": None}
     def request_mode(m):                                   # cambio manual: inmediato o cuantizado al compas/frase
+        m = scenes.pick(m, enabled)
         if params["quant"] and an.grid.locked(): req["m"] = m if m != mode["a"] else None
         else: set_mode(m)
+    def scene_pos():
+        modes = sorted(enabled)
+        return modes.index(mode["a"]) + 1 if mode["a"] in modes else 0
     midi = Midi(params, NMODES, request_mode, cfg.get("midi", {}).get("port", "")); midi.start()
     T, last, lb, lpk, learn_i, last_drop = 0.0, time.time(), np.zeros(6), np.zeros(6), -1, 0
     clock, run = pygame.time.Clock(), True
@@ -272,13 +387,21 @@ def main():
         return rdir if os.path.isabs(rdir) else os.path.join(BASE, rdir)
 
     def start_recording():
-        if rec["saving"] or (rec["obj"] and rec["obj"].active):
+        if rec["starting"] or rec["saving"] or (rec["obj"] and rec["obj"].active):
             return
+        rec["starting"] = True
+        # Arrancar ffmpeg (un .exe de 100 MB) puede tardar segundos si el antivirus lo examina:
+        # se hace en un hilo para no congelar la imagen en directo.
+        threading.Thread(target=_begin_recording, args=(ctx.screen.size,), daemon=True,
+                         name="ViCodeSound-RecStart").start()
+
+    def _begin_recording(size):
         try:
             rcfg = cfg.get("recording") or {}
-            recorder = AVRecorder(cap, *pygame.display.get_window_size(), fps=int(rcfg.get("fps", 30)),
+            recorder = AVRecorder(cap, *size, fps=int(rcfg.get("fps", 30)),
                                   output_dir=recordings_path(), crf=int(rcfg.get("crf", 20)),
-                                  preset=str(rcfg.get("preset", "veryfast")))
+                                  preset=str(rcfg.get("preset", "veryfast")),
+                                  offset_ms=float(rcfg.get("offset_ms", 0)))
             path = recorder.start()
             rec.update(obj=recorder, last_frame=0.0, error="", last_path=path)
             say("Grabación iniciada · REC")
@@ -286,6 +409,8 @@ def main():
             rec["error"] = str(exc)
             log.exception("No se pudo iniciar la grabación")
             say("Error al iniciar grabación: " + str(exc)[:70])
+        finally:
+            rec["starting"] = False
 
     def _save_recording(recorder):
         """Cierra los codificadores en un hilo aparte: unir audio+video puede tardar
@@ -315,7 +440,7 @@ def main():
             threading.Thread(target=_save_recording, args=(recorder,), daemon=True, name="ViCodeSound-Save").start()
 
     def toggle_recording():
-        if rec["saving"]:
+        if rec["saving"] or rec["starting"]:
             return
         if rec["obj"] and rec["obj"].active:
             stop_recording()
@@ -340,8 +465,8 @@ def main():
     def cycle_quant(): params["quant"] = {0: 4, 4: 16, 16: 32}.get(params["quant"], 0); req["m"] = None; say(f"Cuantizar: {params['quant'] or 'OFF'}")
     midi.actions = {                                   # acciones asignables a botones en el perfil MIDI
         "mark_phrase": mark_phrase, "cycle_sync": cycle_sync, "cycle_quant": cycle_quant, "cycle_pulse": cycle_pulse, "cycle_logo": cycle_logo,
-        "next_mode": lambda: request_mode((mode["a"] + 1) % NMODES),
-        "prev_mode": lambda: request_mode((mode["a"] - 1) % NMODES),
+        "next_mode": lambda: request_mode(scenes.next_from(mode["a"], enabled, 1)),
+        "prev_mode": lambda: request_mode(scenes.next_from(mode["a"], enabled, -1)),
         "toggle_blackout": lambda: params.update(blackout=not params["blackout"]),
         "toggle_freeze": lambda: params.update(freeze=not params["freeze"]),
         "toggle_autopilot": lambda: params.update(autopilot=not params.get("autopilot")),
@@ -363,6 +488,16 @@ def main():
         if t == "set" and c.get("k") in LIM: lo, hi = LIM[c["k"]]; params[c["k"]] = round(min(hi, max(lo, float(c["v"]))), 3)
         elif t == "gain" and 0 <= int(c.get("i", -1)) < NBANDS: params["gains"][int(c["i"])] = round(min(2.5, max(0.0, float(c["v"]))), 3)
         elif t == "mode": request_mode(int(c["v"]) % NMODES)
+        elif t == "scene":                                  # activar/ocultar una escena en la galería
+            try: i = int(c.get("i", -1))
+            except (TypeError, ValueError): i = -1
+            if 0 <= i < NMODES:
+                if c.get("v"): enabled.add(i)
+                elif len(enabled) > 1:                      # siempre queda al menos una visible
+                    enabled.discard(i)
+                    if mode["a"] == i: set_mode(scenes.next_from(i, enabled, 1))
+                save_state(cfg, enabled)
+                say(("Escena activada: " if i in enabled else "Escena oculta: ") + scenes.label(i))
         elif t == "hold" and c.get("n") in ("hold_flash", "hold_strobe", "hold_invert", "hold_pixelate"): fx[c["n"]] = bool(c["v"])
         elif t == "toggle" and c.get("n") in ("freeze", "blackout", "autopilot"): params[c["n"]] = not params.get(c["n"])
         elif t == "toggle" and c.get("n") == "mirror": fx["mirror"] = not fx["mirror"]
@@ -390,7 +525,7 @@ def main():
             record_commands.put(c["action"])
     pc, panel = cfg.get("panel") or {}, None
     if pc.get("enabled", True):
-        panel = PanelServer(lambda: snap, panel_cmd, port=int(pc.get("port", 8765)), lan=bool(pc.get("lan", False)), token=str(pc.get("token", "")))
+        panel = PanelServer(lambda: snap, panel_cmd, port=int(pc.get("port", 8765)), lan=bool(pc.get("lan", False)), token=str(pc.get("token", "")), thumbs=thumbs)
         panel.start()
         if pc.get("open", False) and panel.url: webbrowser.open(panel.url)
     while run:
@@ -406,13 +541,17 @@ def main():
         for e in pygame.event.get():
             if e.type == pygame.QUIT: run = False
             elif e.type == pygame.VIDEORESIZE:
-                ctx.viewport = (0, 0, e.w, e.h); tex, fbo = targets(e.w, e.h); hud.resize(e.w, e.h)
+                ctx.viewport = (0, 0, e.w, e.h)
+                ctx._screen = ctx.detect_framebuffer(0)       # refresca el tamaño real del drawable
+                tex, fbo = targets(e.w, e.h); hud.resize(e.w, e.h)
             elif e.type == pygame.KEYDOWN:
                 k = e.key
                 if k == pygame.K_ESCAPE: run = False
-                elif pygame.K_1 <= k <= pygame.K_6: request_mode(k - pygame.K_1)
-                elif k == pygame.K_COMMA: request_mode((mode["a"] - 1) % NMODES)
-                elif k == pygame.K_PERIOD: request_mode((mode["a"] + 1) % NMODES)
+                elif pygame.K_1 <= k <= pygame.K_6:
+                    modes = sorted(enabled)                   # 1-6: las seis primeras escenas habilitadas
+                    if k - pygame.K_1 < len(modes): request_mode(modes[k - pygame.K_1])
+                elif k == pygame.K_COMMA: request_mode(scenes.next_from(mode["a"], enabled, -1))
+                elif k == pygame.K_PERIOD: request_mode(scenes.next_from(mode["a"], enabled, 1))
                 elif k in (pygame.K_F1, pygame.K_F2, pygame.K_F3) and k - pygame.K_F1 < len(names):
                     apply_preset(names[k - pygame.K_F1])
                 elif k == pygame.K_SPACE: params["freeze"] = not params["freeze"]
@@ -526,24 +665,26 @@ def main():
         if now - snap_t > 0.066:                             # instantanea para el panel (~15 veces/s)
             snap_t = now
             snap.update(bpm=round(float(an.bpm), 1), fps=int(clock.get_fps()), mode=mode["a"], preset=names[st["i"]],
+                        modes=scenes.NAMES, scenes=sorted(enabled),
+                        mode_pos=scene_pos(),
                         b=[round(float(x), 3) for x in lb], pk=[round(float(x), 3) for x in lpk], kick=round(float(kick), 3),
                         p={k: float(params[k]) for k in PKEYS}, g=[round(float(x), 2) for x in params["gains"]],
                         sync=(dict(pos=int(gi["rel"] % params["sync"]), n=int(params["sync"])) if gi else None),
                         flags=dict(blackout=bool(params["blackout"]), freeze=bool(params["freeze"]), autopilot=bool(params.get("autopilot")), mirror=bool(fx["mirror"])),
                         silent=bool(was_silent), midi=bool(midi.connected),
                         recording=dict(active=bool(rec.get("obj") and rec["obj"].active),
-                                       saving=bool(rec.get("saving")),
+                                       saving=bool(rec.get("saving")), starting=bool(rec.get("starting")),
                                        elapsed=round(rec["obj"].elapsed, 1) if rec.get("obj") and rec["obj"].active else 0.0,
                                        error=rec.get("error", ""), path=rec.get("last_path", "")),
                         audio=dict(cap.get_config(), active=cap.active_device, error=cap.last_error, devices=list_audio_devices()))
         if flag["resync"]: last_cyc = last_qc = None; flag["resync"] = False   # frase marcada a mano: no cambiar de modo por eso
         if an.drop_n != last_drop:                           # drop = inicio de frase
             last_drop = an.drop_n; last_cyc = last_qc = None
-            if params.get("autopilot"): set_mode((mode["a"] + 1) % NMODES)
+            if params.get("autopilot"): set_mode(scenes.next_from(mode["a"], enabled, 1))
         if gi:
             cyc = gi["rel"] // params["sync"]
             if params.get("autopilot") and last_cyc is not None and cyc != last_cyc:
-                set_mode((mode["a"] + 1) % NMODES)           # auto-pilot: cambia cada 8/16/32/64 beats exactos
+                set_mode(scenes.next_from(mode["a"], enabled, 1))   # auto-pilot: cambia cada 8/16/32/64 beats exactos
             last_cyc = cyc
             qc = gi["rel"] // params["quant"] if params["quant"] else None
             if req["m"] is not None and qc is not None and last_qc is not None and qc != last_qc:
@@ -593,6 +734,7 @@ def main():
             if hud.level:
                 # El estado se arma solo cuando el HUD realmente se redibuja (~10/s), no 60 veces/s.
                 hud.draw(lambda: dict(fps=clock.get_fps(), bpm=an.bpm, mode=mode["a"], preset=names[st["i"]], params=params,
+                              nmodes=len(enabled), mode_pos=scene_pos(),
                               b=lb, pk=lpk, kick=kick, sel=sel["b"], silent=was_silent, midi=midi.connected,
                               toast=toast["t"] if now < toast["until"] else "",
                               fx=" ".join(n for n, on in (("FLASH", flash_v > 0 and not pulse), ("STROBE", strobe_on), ("INVERT", inv_v > 0), ("PIXEL", pix_v > 0), ("ESPEJO", mir_v > 0)) if on),
@@ -601,13 +743,19 @@ def main():
         recorder = rec.get("obj")
         if recorder and recorder.active and time.monotonic() - rec["last_frame"] >= (1.0 / recorder.fps):
             try:
-                if (ws[0] - (ws[0] % 2), ws[1] - (ws[1] % 2)) != (recorder.width, recorder.height):
+                rw, rh = ctx.screen.size
+                if (rw - rw % 2, rh - rh % 2) != (recorder.width, recorder.height):
+                    ctx._screen = ctx.detect_framebuffer(0)   # el drawable pudo cambiar sin evento
+                    rw, rh = ctx.screen.size
+                if (rw - rw % 2, rh - rh % 2) != (recorder.width, recorder.height):
                     rec["error"] = "La resolución de pantalla cambió durante la grabación."
                     stop_recording()
                 else:
+                    ts = time.monotonic()                        # instante del frame, antes de leerlo
                     raw = ctx.screen.read(components=3, alignment=1)
-                    frame = np.frombuffer(raw, dtype=np.uint8).reshape(ws[1], ws[0], 3)[::-1]
-                    recorder.push_frame(time.monotonic(), frame.tobytes())   # una sola copia (antes eran tres)
+                    frame = np.frombuffer(raw, dtype=np.uint8).reshape(rh, rw, 3)[::-1]
+                    frame = frame[:recorder.height, :recorder.width]   # recorte a dimensiones pares
+                    recorder.push_frame(ts, frame.tobytes())      # una sola copia
                     rec["last_frame"] = time.monotonic()
             except Exception as exc:
                 rec["error"] = f"No se pudo capturar un frame: {exc}"
@@ -618,7 +766,11 @@ def main():
         if now - cap_t > 0.5:
             cap_t = now
             rec_label = " | ● REC" if rec.get("obj") and rec["obj"].active else (" | guardando…" if rec["saving"] else "")
-            pygame.display.set_caption(f"{'[SIN AUDIO] ' if was_silent else ''}ViCodeSound | {clock.get_fps():.0f} FPS | BPM {an.bpm:.1f} | modo {mode['a']+1} | learn: {midi.learn}{rec_label}")
+            pygame.display.set_caption(f"{'[SIN AUDIO] ' if was_silent else ''}ViCodeSound | {clock.get_fps():.0f} FPS | BPM {an.bpm:.1f} | escena {scene_pos()}/{len(enabled)} | learn: {midi.learn}{rec_label}")
+    if rec["starting"]:                                        # empezó a grabar justo al cerrar
+        deadline = time.time() + 10
+        while rec["starting"] and time.time() < deadline:
+            time.sleep(0.1)
     if rec["saving"]:                                          # no perder el MP4 al cerrar con ESC
         log.info("Esperando a que termine de guardarse el video…")
         deadline = time.time() + 150
@@ -630,7 +782,7 @@ def main():
         stop_recording(block=True)
     try:
         cfg["audio"].update(cap.get_config())
-        if cfg["audio"] != audio_at_start: save_state_audio(cfg)
+        if cfg["audio"] != audio_at_start or set(enabled) != scenes_at_start: save_state(cfg, enabled)
     except Exception:
         log.exception("No se pudo guardar la configuracion de audio")
     cap.stop(); an.alive = False
@@ -640,4 +792,11 @@ def main():
     pygame.quit()
     return 0
 
-if __name__ == "__main__": sys.exit(main())
+if __name__ == "__main__":
+    if "--midi-worker" in sys.argv:
+        # El .exe empaquetado no puede relanzar un .py: se relanza a sí mismo con este flag.
+        import midi_worker
+        index = sys.argv.index("--midi-worker")
+        midi_worker.main(sys.argv[index + 1] if index + 1 < len(sys.argv) else "")
+    else:
+        sys.exit(main())

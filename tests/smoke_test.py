@@ -183,6 +183,32 @@ def test_render():
     return f"10 modos, brillo max {brightest}"
 
 
+def test_tempo_two_transients():
+    """Hard techno suele tener kick + bajo por beat: el BPM no debe doblarse."""
+    from tempo import TempoTracker
+    for bpm_true in (139.0, 160.0):
+        beat = 60.0 / bpm_true
+        tracker, t = TempoTracker(120), 0.0
+        while t < 40.0:
+            t += beat
+            tracker.onset(t)
+            tracker.onset(t + beat * 0.35)     # segundo transiente, como en la captura real
+        assert abs(tracker.bpm - bpm_true) < 2.0, f"{bpm_true}: {tracker.bpm:.1f}"
+    return "139 y 160 con 2 transientes/beat"
+
+
+def test_scenes():
+    import scenes
+    assert scenes.normalize([3, 1, 1, 99, -2]) == [1, 3]
+    assert scenes.normalize([]) == list(range(len(scenes.NAMES)))
+    assert scenes.pick(7, [0, 3, 7]) == 7
+    assert scenes.pick(5, [0, 3, 7]) == 3          # la habilitada más cercana
+    assert scenes.next_from(7, [0, 3, 7], 1) == 0  # da la vuelta
+    assert scenes.next_from(0, [0, 3, 7], -1) == 7
+    assert scenes.next_from(3, [0, 3, 7], 1) == 7
+    return f"{len(scenes.NAMES)} escenas"
+
+
 def test_config_helpers():
     import main as app
     assert app.six_gains([1.5, 0.5]) == [1.5, 0.5, 1.0, 1.0, 1.0, 1.0]
@@ -194,8 +220,10 @@ def test_config_helpers():
 
 def main():
     check("tempo + rejilla de beats", test_tempo_and_grid)
+    check("tempo con 2 transientes por beat", test_tempo_two_transients)
     check("analizador (kick/BPM/bandas)", test_analyzer)
     check("config y bandas", test_config_helpers)
+    check("selección de escenas", test_scenes)
     if "--no-gl" not in sys.argv:
         check("render OpenGL (10 modos + HUD + logo)", test_render)
     if "--no-record" not in sys.argv:

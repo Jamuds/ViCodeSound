@@ -46,7 +46,7 @@ class Analyzer(threading.Thread):
         e = float(np.sqrt(np.mean(y * y)))
         self.kr = max(e, self.kr * 0.9995, 1e-4); x = e / self.kr
         self.kick = x if x > self.kick else self.kick * 0.80
-        if x > 0.55 and self.px <= 0.55 and now - self.last > 0.25:   # onset de kick
+        if x > 0.55 and self.px <= 0.55 and now - self.last > 0.12:   # onset de kick (admite corcheas)
             self.last, self.beats = now, self.beats + 1
             self.bpm = self.tempo.onset(now)          # BPM robusto: votacion de intervalos + regresion
             self.grid.onset(now, self.bpm)

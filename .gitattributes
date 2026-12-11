@@ -1,0 +1,15 @@
+# Finales de línea deterministas (Windows + Git)
+* text=auto
+
+# Los .bat/.cmd necesitan CRLF o cmd.exe se atraganta con los goto
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Código y documentación en LF
+*.py text eol=lf
+*.md text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.txt text eol=lf
+*.json text eol=lf
