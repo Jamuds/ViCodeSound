@@ -367,6 +367,10 @@ kbd {
 .dc-version { margin: 0 0 28px; font: 300 56px/1 var(--display); }
 .wide { width: 100%; }
 .dc-note { margin: 16px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
+.dc-steps { margin: 22px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.65; color: var(--muted); }
+.dc-steps li { margin-bottom: 9px; }
+.dc-steps li::marker { color: var(--gold); }
+
 .dc-link { display: inline-block; margin-top: 26px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #C9CED9; border-bottom: 1px solid var(--hair); padding-bottom: 4px; }
 .dc-link:hover { color: var(--gold); border-color: var(--gold); }
 
