@@ -1,9 +1,9 @@
-"""Proceso aislado que habla con el puerto MIDI. Si rtmidi/winmm se cae al desconectar el USB,
-solo muere este proceso y midi_ctl.py lo reinicia. Protocolo: una linea JSON por evento (stdout)
-y por comando (stdin).
+"""Isolated process that talks to the MIDI port. If rtmidi/winmm crashes when the USB is unplugged,
+only this process dies and midi_ctl.py restarts it. Protocol: one JSON line per event (stdout)
+and per command (stdin).
 
-En el .exe empaquetado no existe midi_worker.py como archivo: main.py se relanza a si mismo con
-`--midi-worker <puerto>` y llama a main(want) desde aqui.
+In the packaged .exe midi_worker.py does not exist as a file: main.py relaunches itself with
+`--midi-worker <port>` and calls main(want) from here.
 """
 import sys
 import os
@@ -29,7 +29,7 @@ def main(want=""):
 
     q_in = queue.Queue()
 
-    def reader():                      # si el proceso padre muere, stdin se cierra y salimos
+    def reader():                      # if the parent process dies, stdin closes and we exit
         for line in sys.stdin:
             try: q_in.put(json.loads(line))
             except Exception: pass
@@ -44,7 +44,7 @@ def main(want=""):
             port = pick(mido.get_input_names())
             if not port:
                 if not warned:
-                    say("log", "warning", "No hay controladora MIDI. Esperando conexion (teclado/mouse funcionan).")
+                    say("log", "warning", "No MIDI controller. Waiting for a connection (keyboard/mouse still work).")
                     warned = True
                 time.sleep(1)
                 continue
@@ -53,7 +53,7 @@ def main(want=""):
             try:
                 inp = mido.open_input(port)
             except (OSError, IOError) as exc:
-                say("log", "error", f"No se pudo abrir {port} ({exc}). Si usas rekordbox, cierralo para liberar el MIDI.")
+                say("log", "error", f"Could not open {port} ({exc}). If you use rekordbox, close it to free the MIDI port.")
                 time.sleep(3)
                 continue
             out = None
@@ -81,17 +81,17 @@ def main(want=""):
                     except queue.Empty:
                         pass
                     time.sleep(0.002)
-                    if time.time() - last > 1:                    # sigue conectada?
+                    if time.time() - last > 1:                    # still connected?
                         last = time.time()
                         if not any(base.lower() in p.lower() for p in mido.get_input_names()):
-                            raise RuntimeError("controladora desconectada")
+                            raise RuntimeError("controller disconnected")
             finally:
                 say("closed")
                 for pt in (inp, out):
                     try: pt and pt.close()
                     except Exception: pass
         except Exception as exc:
-            say("log", "warning", f"MIDI: {exc}. Reintento en 2 s")
+            say("log", "warning", f"MIDI: {exc}. Retrying in 2 s")
             time.sleep(2)
 
 

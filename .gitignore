@@ -1,17 +1,17 @@
-# Entorno y artefactos locales
+# Local environment and artifacts
 .venv/
 __pycache__/
 *.py[cod]
 *.egg-info/
 
-# Estado y registros de la sesión
+# Session state and logs
 state.json
 logs/
 recordings/
 .test_tmp/
 config.yaml.tmp
 
-# Sistema / editores
+# System / editors
 Thumbs.db
 desktop.ini
 .idea/

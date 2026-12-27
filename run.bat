@@ -4,8 +4,8 @@ cd /d "%~dp0"
 title ViCodeSound
 
 if not exist ".venv\Scripts\python.exe" (
-  echo No existe el entorno .venv.
-  echo Ejecuta setup.bat una vez y vuelve a abrir este archivo.
+  echo The .venv environment is missing.
+  echo Run setup.bat once, then open this file again.
   pause
   exit /b 1
 )
@@ -15,15 +15,15 @@ set "PY=.venv\Scripts\python.exe"
 set n=0
 
 :loop
-"%PY%" main.py
+"%PY%" src\main.py
 if errorlevel 1 goto crash
 exit /b 0
 
 :crash
 set /a n+=1
-echo %date% %time% cierre inesperado %n% >> logs\restarts.txt
+echo %date% %time% unexpected exit %n% >> logs\restarts.txt
 if %n% geq 5 (
-  echo Demasiados fallos seguidos. Revisa logs\session.log
+  echo Too many consecutive failures. Check logs\session.log
   pause
   exit /b 1
 )

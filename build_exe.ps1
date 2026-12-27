@@ -1,21 +1,23 @@
-# Compila ViCodeSound.exe (Windows x64).
-# Requiere: pip install pyinstaller
+# Builds ViCodeSound.exe (Windows x64).
+# Requirements: pip install pyinstaller
 #
 #   powershell -ExecutionPolicy Bypass -File build_exe.ps1
 #
-# Resultado: dist\ViCodeSound\ViCodeSound.exe  (carpeta completa, ~240 MB)
+# Output: dist\ViCodeSound\ViCodeSound.exe  (full folder, ~240 MB)
 #
-# Se compila con --console y el propio programa oculta la consola al arrancar:
-# el modo --noconsole de PyInstaller fallaba al iniciar en este proyecto.
+# Built with --console and the program hides its own console on startup:
+# PyInstaller's --noconsole mode failed to start in this project.
 
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
 python -m PyInstaller --noconfirm --clean --onedir --console `
     --name ViCodeSound `
+    --paths "src" `
     --icon "assets\icon.ico" `
     --add-data "config.yaml;." `
     --add-data "logo.png;." `
+    --add-data "assets\icon.png;assets" `
     --add-data "profiles\ddj-400.yaml;profiles" `
     --collect-all imageio_ffmpeg `
     --collect-all pyaudiowpatch `
@@ -26,7 +28,7 @@ python -m PyInstaller --noconfirm --clean --onedir --console `
     --exclude-module tkinter `
     --exclude-module matplotlib `
     --exclude-module IPython `
-    "main.py"
+    "src\main.py"
 
 Write-Host ""
-Write-Host "Listo: dist\ViCodeSound\ViCodeSound.exe"
+Write-Host "Done: dist\ViCodeSound\ViCodeSound.exe"

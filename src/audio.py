@@ -1,8 +1,8 @@
-"""Captura de audio para ViCodeSound.
+"""Audio capture for ViCodeSound.
 
-Micrófono/entrada: soundcard.
-Windows Loopback: PyAudioWPatch (endpoint WASAPI loopback real).
-Entrega mono al analizador y conserva estéreo para el grabador.
+Microphone/input: soundcard.
+Windows Loopback: PyAudioWPatch (real WASAPI loopback endpoint).
+Delivers mono to the analyzer and keeps stereo for the recorder.
 """
 import threading
 import queue
@@ -17,13 +17,13 @@ import numpy as np
 import soundcard as sc
 
 log = logging.getLogger("audio")
-# PortAudio NO es seguro entre hilos: crear un PyAudio() mientras otro hilo abre un stream provoca
-# "access violation" y cierra el programa. Todo init/enumeracion/apertura/cierre pasa por este candado,
-# y los otros hilos usan SOLO la lista en cache (nunca crean su propio PyAudio mientras hay captura).
+# PortAudio is NOT thread-safe: creating a PyAudio() while another thread opens a stream causes
+# an "access violation" and closes the program. Every init/enumeration/open/close goes through this lock,
+# and other threads use ONLY the cached list (never create their own PyAudio while capture is running).
 _PA_LOCK = threading.RLock()
-# soundcard usa COM y COM se inicializa POR HILO. Enumerar desde un hilo sin inicializar es una de las
-# causas del fallo nativo 0x80040155 que aparecia en logs/crash.log, asi que cada hilo se inicializa y
-# las llamadas a soundcard se serializan.
+# soundcard uses COM and COM is initialized PER THREAD. Enumerating from an uninitialized thread is one of
+# the causes of the native 0x80040155 crash seen in logs/crash.log, so every thread initializes it and
+# soundcard calls are serialized.
 _SC_LOCK = threading.RLock()
 _LOOPBACK_CACHE = {"names": []}
 _DEVICE_CACHE = {"inputs": [], "loopbacks": [], "ts": 0.0}
@@ -32,23 +32,23 @@ _LOOPBACK_SUFFIX = re.compile(r"\s*\[loopback\]\s*$", re.I)
 
 
 def _clean_name(name):
-    """PyAudioWPatch añade ' [Loopback]'; soundcard no. Unificamos para no listar el mismo
-    endpoint dos veces en el panel."""
+    """PyAudioWPatch adds ' [Loopback]'; soundcard does not. We unify so the same
+    endpoint is not listed twice in the panel."""
     return _LOOPBACK_SUFFIX.sub("", str(name)).strip()
 
 
 def _ensure_com():
-    """CoInitializeEx(COINIT_MULTITHREADED) para el hilo actual (idempotente, nunca lanza)."""
+    """CoInitializeEx(COINIT_MULTITHREADED) for the current thread (idempotent, never raises)."""
     try:
         hr = ctypes.windll.ole32.CoInitializeEx(None, 0x0)
         if hr not in (0, 1, -2147417850, 0x80010106):    # S_OK / S_FALSE / ya inicializado / RPC_E_CHANGED_MODE
-            log.debug("CoInitializeEx devolvio 0x%08X", hr & 0xFFFFFFFF)
+            log.debug("CoInitializeEx returned 0x%08X", hr & 0xFFFFFFFF)
     except Exception:
         pass
 
 
 def _pyaudio_loopbacks():
-    """Devuelve dispositivos WASAPI loopback reales de PyAudioWPatch (solo para usar con la captura detenida, p. ej. --list)."""
+    """Returns real WASAPI loopback devices from PyAudioWPatch (only for use while capture is stopped, e.g. --list)."""
     import pyaudiowpatch as pyaudio
     _ensure_com()
     with _PA_LOCK:
@@ -62,41 +62,41 @@ def _pyaudio_loopbacks():
 
 
 def scan_devices():
-    """Enumera entradas fisicas y endpoints loopback. Serializado: nunca desde dos hilos a la vez."""
+    """Enumerates physical inputs and loopback endpoints. Serialized: never from two threads at once."""
     _ensure_com()
     inputs, loopbacks = [], []
     with _SC_LOCK:
         try:
             inputs = sorted({m.name for m in sc.all_microphones(include_loopback=False)})
         except Exception as exc:
-            log.warning("No se pudieron enumerar entradas: %s", exc)
+            log.warning("Could not enumerate inputs: %s", exc)
         try:
             loopbacks = sorted({m.name for m in sc.all_microphones(include_loopback=True) if getattr(m, "isloopback", False)})
         except Exception as exc:
-            log.warning("No se pudieron enumerar loopbacks: %s", exc)
+            log.warning("Could not enumerate loopbacks: %s", exc)
     loopbacks = sorted(set(loopbacks) | set(_LOOPBACK_CACHE["names"]))
     unique = {}
-    for n in loopbacks: unique.setdefault(n.casefold(), n)      # sin duplicados por mayúsculas/[]
+    for n in loopbacks: unique.setdefault(n.casefold(), n)      # no duplicates by case/[]
     _DEVICE_CACHE.update(inputs=inputs, loopbacks=sorted(unique.values()), ts=time.time())
     return {"inputs": list(inputs), "loopbacks": list(sorted(unique.values()))}
 
 
 def list_audio_devices(scan=False):
-    """Lista entradas fisicas y endpoints de reproduccion capturables.
+    """Lists physical inputs and capturable playback endpoints.
 
-    Por defecto devuelve la cache (instantaneo y seguro desde cualquier hilo). Con scan=True
-    vuelve a enumerar; se usa al arrancar, en `--list` y en "Actualizar dispositivos".
+    By default returns the cache (instant and safe from any thread). With scan=True
+    it enumerates again; used at startup, in `--list` and in "Refresh devices".
     """
     if scan or not _DEVICE_CACHE["ts"]:
         try:
             return scan_devices()
         except Exception as exc:
-            log.warning("No se pudo actualizar la lista de dispositivos: %s", exc)
+            log.warning("Could not refresh the device list: %s", exc)
     return {"inputs": list(_DEVICE_CACHE["inputs"]), "loopbacks": list(_DEVICE_CACHE["loopbacks"])}
 
 
 def list_loopbacks():
-    """Compatibilidad con versiones anteriores de main.py."""
+    """Backwards compatibility with older main.py versions."""
     try:
         return _pyaudio_loopbacks()
     except Exception:
@@ -104,22 +104,22 @@ def list_loopbacks():
 
 
 def find_device(part=None, source="loopback"):
-    """Resuelve micrófono/entrada sin consultar el endpoint predeterminado de PortAudio.
+    """Resolves microphone/input without querying PortAudio's default endpoint.
 
-    En algunos equipos Windows, soundcard.default_microphone() provoca una
-    aserción nativa de PortAudio cuando Windows no publica un defaultInputDevice
-    válido. Enumerar los dispositivos físicos y elegir uno explícitamente evita
-    esa consulta global y permite iniciar ViCodeSound aunque no haya micrófono
-    predeterminado configurado.
+    On some Windows machines, soundcard.default_microphone() triggers a native
+    PortAudio assertion when Windows does not publish a valid defaultInputDevice.
+    Enumerating the physical devices and picking one explicitly avoids that
+    global query and lets ViCodeSound start even when no default microphone
+    is configured.
     """
     try:
         _ensure_com()
         with _SC_LOCK:
             devices = list(sc.all_microphones(include_loopback=False))
     except Exception as exc:
-        raise RuntimeError(f"No se pudieron enumerar las entradas de audio: {exc}") from exc
+        raise RuntimeError(f"Could not enumerate audio inputs: {exc}") from exc
 
-    # Excluir cualquier endpoint loopback: aquí solo buscamos micrófonos o línea.
+    # Exclude any loopback endpoint: here we only look for microphones or line-in.
     devices = [dev for dev in devices if not getattr(dev, "isloopback", False)]
     if part:
         wanted = str(part).casefold().strip()
@@ -129,18 +129,18 @@ def find_device(part=None, source="loopback"):
         partial = next((dev for dev in devices if wanted in dev.name.casefold()), None)
         if partial:
             return partial
-        available = ", ".join(dev.name for dev in devices) or "ninguna"
-        raise RuntimeError(f"No se encontró la entrada de audio: {part}. Disponibles: {available}")
+        available = ", ".join(dev.name for dev in devices) or "none"
+        raise RuntimeError(f"Audio input not found: {part}. Available: {available}")
 
     if not devices:
         raise RuntimeError(
-            "Windows no presenta micrófonos ni entradas de línea disponibles. "
-            "Selecciona Windows Loopback o conecta una entrada de audio."
+            "Windows exposes no microphones or line inputs. "
+            "Select Windows Loopback or connect an audio input."
         )
 
-    # Sin dispositivo configurado, seleccionar explícitamente el primero físico.
-    # Evita sc.default_microphone(), que puede disparar la aserción de PortAudio.
-    log.info("No hay entrada seleccionada; usando dispositivo físico: %s", devices[0].name)
+    # With no device configured, explicitly select the first physical one.
+    # Avoids sc.default_microphone(), which can trigger the PortAudio assertion.
+    log.info("No input selected; using physical device: %s", devices[0].name)
     return devices[0]
 
 
@@ -166,7 +166,7 @@ class AudioCapture(threading.Thread):
 
     def switch_source(self, source, device=None):
         if source not in ("mic", "loopback", "input"):
-            raise ValueError("Fuente de audio no valida")
+            raise ValueError("Invalid audio source")
         with self._lock:
             self.cfg["source"] = source
             self.cfg["device"] = device or None
@@ -175,7 +175,7 @@ class AudioCapture(threading.Thread):
         return self.get_config()
 
     def request_scan(self):
-        """Pide al hilo de captura que reenumere dispositivos (COM nunca desde el hilo del panel)."""
+        """Asks the capture thread to re-enumerate devices (COM never from the panel thread)."""
         self._scan.set()
 
     def _maybe_scan(self):
@@ -184,9 +184,9 @@ class AudioCapture(threading.Thread):
         self._scan.clear()
         try:
             scan_devices()
-            log.info("Lista de dispositivos de audio actualizada")
+            log.info("Audio device list refreshed")
         except Exception as exc:
-            log.warning("No se pudo actualizar la lista de audio: %s", exc)
+            log.warning("Could not refresh the audio device list: %s", exc)
 
     @staticmethod
     def _put_latest(q, data):
@@ -212,8 +212,8 @@ class AudioCapture(threading.Thread):
             stereo = stereo[:, :2]
         mono = stereo.mean(axis=1).astype("f4", copy=False)
         self.last_data = time.time()
-        # El timestamp monotónico corresponde al final del bloque; el grabador
-        # lo usa para alinear el audio con los frames de video.
+        # The monotonic timestamp corresponds to the end of the block; the recorder
+        # uses it to align audio with video frames.
         end_mono = time.monotonic()
         self._put_latest(self.q, mono)
         self._put_latest(self.stereo_q, (end_mono, stereo.copy()))
@@ -227,7 +227,7 @@ class AudioCapture(threading.Thread):
                     break
 
     def _run_loopback(self, cfg):
-        """Captura directamente un endpoint de salida mediante WASAPI Loopback."""
+        """Captures an output endpoint directly through WASAPI Loopback."""
         import pyaudiowpatch as pyaudio
         from scipy.signal import resample_poly
         _ensure_com()
@@ -238,16 +238,16 @@ class AudioCapture(threading.Thread):
         pa = stream = None
         channels, device_sr, input_frames = 2, sr, hop
         try:
-            with _PA_LOCK:                      # init + enumeracion + apertura: un solo hilo a la vez
+            with _PA_LOCK:                      # init + enumeration + open: one thread at a time
                 pa = pyaudio.PyAudio()
                 try:
                     wasapi = pa.get_host_api_info_by_type(pyaudio.paWASAPI)
                 except Exception as exc:
-                    raise RuntimeError("WASAPI no está disponible en este Windows") from exc
+                    raise RuntimeError("WASAPI is not available on this Windows") from exc
                 devices = [dict(d) for d in pa.get_loopback_device_info_generator() if int(d.get("maxInputChannels", 0)) > 0]
                 _LOOPBACK_CACHE["names"] = sorted({_clean_name(d["name"]) for d in devices})
                 if not devices:
-                    raise RuntimeError("No se encontraron endpoints WASAPI Loopback")
+                    raise RuntimeError("No WASAPI Loopback endpoints found")
                 available = ", ".join(str(d["name"]) for d in devices)
 
                 selected = None
@@ -256,7 +256,7 @@ class AudioCapture(threading.Thread):
                     if selected is None:
                         selected = next((d for d in devices if wanted.casefold() in str(d["name"]).casefold()), None)
                     if selected is None:
-                        raise RuntimeError(f"No se encontró el endpoint Loopback: {wanted}. Disponibles: {available}")
+                        raise RuntimeError(f"Loopback endpoint not found: {wanted}. Available: {available}")
                 else:
                     default_out = pa.get_device_info_by_index(int(wasapi["defaultOutputDevice"]))
                     default_name = str(default_out["name"]).casefold()
@@ -271,8 +271,8 @@ class AudioCapture(threading.Thread):
                 native_sr = int(float(selected.get("defaultSampleRate", sr))) or sr
                 self.active_device = _clean_name(selected["name"])
 
-                # En WASAPI compartido la frecuencia y los canales deben coincidir con el formato de mezcla del endpoint.
-                # Si el valor anunciado no sirve, se prueban las frecuencias habituales y se conserva el error real.
+                # In shared WASAPI the rate and channels must match the endpoint mix format.
+                # If the advertised value does not work, common rates are tried and the real error is kept.
                 rates = []
                 for r in (native_sr, 48000, 44100, 96000, 192000):
                     if r > 0 and r not in rates:
@@ -288,16 +288,16 @@ class AudioCapture(threading.Thread):
                             channels, device_sr, input_frames = count, rate, frames
                             break
                         except Exception as exc:
-                            errors.append(f"{count} canal(es) a {rate} Hz: {exc}")
+                            errors.append(f"{count} channel(s) at {rate} Hz: {exc}")
                     if stream is not None:
                         break
                 if stream is None:
                     raise RuntimeError(
-                        f"No se pudo abrir WASAPI Loopback de '{self.active_device}' ({len(errors)} combinaciones probadas; "
-                        + " | ".join(errors[:3]) + "). Si rekordbox usa ese dispositivo en modo exclusivo, desactívalo "
-                        "o captura la salida de Voicemeeter. Disponibles: " + available)
+                        f"Could not open WASAPI Loopback on '{self.active_device}' ({len(errors)} combinations tried; "
+                        + " | ".join(errors[:3]) + "). If rekordbox uses that device in exclusive mode, turn it off "
+                        "or capture the Voicemeeter output. Available: " + available)
 
-            log.info("WASAPI Loopback: %s | %d Hz | %d canal(es)", self.active_device, device_sr, channels)
+            log.info("WASAPI Loopback: %s | %d Hz | %d channel(s)", self.active_device, device_sr, channels)
             self._fails = 0
             while self.alive and not self._reconfigure.is_set():
                 raw = stream.read(input_frames, exception_on_overflow=False)
@@ -314,7 +314,7 @@ class AudioCapture(threading.Thread):
                 if device_sr != sr:
                     divisor = math.gcd(device_sr, sr)
                     data = resample_poly(data, sr // divisor, device_sr // divisor, axis=0).astype("f4")
-                # Entregar bloques del tamaño esperado por el analizador.
+                # Deliver blocks of the size expected by the analyzer.
                 if len(data) < hop:
                     data = np.pad(data, ((0, hop - len(data)), (0, 0)))
                 elif len(data) > hop:
@@ -322,7 +322,7 @@ class AudioCapture(threading.Thread):
                 self._publish(data)
                 self._maybe_scan()
         finally:
-            with _PA_LOCK:                      # cerrar y terminar tambien bajo el candado
+            with _PA_LOCK:                      # close and terminate under the lock too
                 if stream is not None:
                     try:
                         stream.stop_stream()
@@ -339,9 +339,9 @@ class AudioCapture(threading.Thread):
                         pass
 
     def run(self):
-        _ensure_com()                            # COM por hilo: imprescindible para soundcard/WASAPI
+        _ensure_com()                            # COM per thread: required for soundcard/WASAPI
         if time.time() - _DEVICE_CACHE["ts"] > 5:
-            try: scan_devices()                  # primera enumeracion: la usa el panel web
+            try: scan_devices()                  # first enumeration: used by the web panel
             except Exception: pass
         while self.alive:
             cfg = self.get_config()
@@ -354,7 +354,7 @@ class AudioCapture(threading.Thread):
                     recorder_device = find_device(device, source)
                     self.active_device = recorder_device.name
                     self.last_error = ""
-                    log.info("Capturando audio: fuente=%s dispositivo=%s @ %d Hz", source, self.active_device, sr)
+                    log.info("Capturing audio: source=%s device=%s @ %d Hz", source, self.active_device, sr)
                     with recorder_device.recorder(samplerate=sr, channels=2, blocksize=hop * 2) as rec:
                         while self.alive and not self._reconfigure.is_set():
                             stereo = np.asarray(rec.record(numframes=hop), dtype="f4")
@@ -366,7 +366,7 @@ class AudioCapture(threading.Thread):
                 if self._reconfigure.is_set():
                     self._reconfigure.clear()
                     self._clear_queues()
-                    log.info("Fuente de audio cambiada; reabriendo captura")
+                    log.info("Audio source changed; reopening capture")
             except Exception as exc:
                 if not self.alive:
                     break
@@ -374,7 +374,7 @@ class AudioCapture(threading.Thread):
                 self._fails += 1
                 self.last_error = f"{type(exc).__name__}: {exc}"
                 delay = min(10.0, 2.0 * (2 ** min(self._fails - 1, 3)))
-                log.error("Audio (%s): %s; reintento en %.0f s", source, self.last_error, delay)
+                log.error("Audio (%s): %s; retrying in %.0f s", source, self.last_error, delay)
                 self._reconfigure.wait(delay)
                 self._reconfigure.clear()
 

@@ -1,13 +1,13 @@
-"""BPM robusto a partir de los onsets del kick.
+"""Robust BPM from kick onsets.
 
-El método anterior votaba `60*m/d` para m = 1..12, así que un mismo intervalo
-generaba docenas de candidatos y el histograma saltaba de octava (160 -> 230).
+The previous method voted `60*m/d` for m = 1..12, so a single interval
+generated dozens of candidates and the histogram jumped octaves (160 -> 230).
 
-Ahora se puntúa cada tempo candidato con un **peine de armónicos** sobre las
-diferencias entre TODOS los pares de onsets: un patrón con dos transientes por
-beat (kick + bajo, muy común en hard techno) repite cada beat, así que el tempo
-correcto acumula energía en P, 2P, 3P... y el doble/la mitad no. Eso resuelve
-casos donde mirar solo intervalos consecutivos daba 200-214 en un tema de 139.
+Now each candidate tempo is scored with a **harmonic comb** over the
+differences between ALL onset pairs: a pattern with two transients per
+beat (kick + bass, very common in hard techno) repeats every beat, so the
+right tempo accumulates energy at P, 2P, 3P... and double/half do not. That
+fixes cases where only looking at consecutive intervals gave 200-214 on a 139 track.
 """
 import logging
 import numpy as np
@@ -18,11 +18,11 @@ log = logging.getLogger("tempo")
 class TempoTracker:
     def __init__(self, lo=120.0):
         self.lo, self.hi = float(lo), 2.0 * float(lo)
-        self.t = []                                   # onsets (segundos)
+        self.t = []                                   # onsets (seconds)
         self.bpm = 0.0
         self.cand, self.cand_n = 0.0, 0
         self.last_log = 0.0
-        # peine: lags de 0.05 a 2.6 s en pasos de 5 ms
+        # comb: lags from 0.05 to 2.6 s in 5 ms steps
         self.edges = np.arange(0.05, 2.65, 0.005)
         self.centers = self.edges[:-1] + 0.0025
         sigma = 0.008
@@ -32,10 +32,10 @@ class TempoTracker:
         self.bpm_grid = np.arange(self.lo, self.hi, 0.5)
 
     def onset(self, now):
-        """Registra un kick y devuelve el BPM estable actual (0 mientras no haya datos)."""
+        """Records a kick and returns the current stable BPM (0 while there is no data)."""
         if self.t and now - self.t[-1] > 1.5:
-            self.t = []                                              # pausa/breakdown: nueva racha
-        self.t = [x for x in self.t if now - x < 24.0] + [now]        # ventana de 24 s
+            self.t = []                                              # pause/breakdown: new run
+        self.t = [x for x in self.t if now - x < 24.0] + [now]        # 24 s window
         est = self._estimate(np.array(self.t))
         if est:
             self._update(est)
@@ -49,7 +49,7 @@ class TempoTracker:
         n = len(t)
         if n < 8:
             return None
-        # diferencias entre todos los pares (hasta 2,6 s), ponderadas por antigüedad
+        # differences between all pairs (up to 2.6 s), weighted by age
         i, j = np.triu_indices(n, 1)
         gaps = t[j] - t[i]
         keep = (gaps > 0.08) & (gaps < 2.6)
@@ -61,7 +61,7 @@ class TempoTracker:
         hist, _ = np.histogram(gaps, bins=self.edges, weights=weights)
         hist = np.convolve(hist, self.kernel, mode="same")
 
-        # peine de armónicos: el tempo correcto explica P, 2P, 3P...
+        # harmonic comb: the right tempo explains P, 2P, 3P...
         periods = 60.0 / self.bpm_grid
         score = np.zeros_like(periods)
         for h, weight in enumerate((1.0, 0.8, 0.6, 0.45, 0.3), start=1):
@@ -70,7 +70,7 @@ class TempoTracker:
             score[mask] += weight * np.interp(lag[mask], self.centers, hist)
         best = float(self.bpm_grid[int(np.argmax(score))])
 
-        # refinar con la mediana de los pares cercanos a ese periodo
+        # refine with the median of pairs near that period
         near = np.abs(gaps - 60.0 / best) < 0.03
         if near.sum() >= 4:
             best = 60.0 / float(np.median(gaps[near]))
@@ -89,7 +89,7 @@ class TempoTracker:
             self.bpm += 0.15 * diff
             self.cand_n = 0
         elif octave:
-            # salto de octava: casi siempre es un error de detección, exige mucha evidencia
+            # octave jump: almost always a detection error, requires strong evidence
             if self.cand_n and abs(est - self.cand) < 2.0:
                 self.cand_n += 1
                 self.cand += 0.3 * (est - self.cand)

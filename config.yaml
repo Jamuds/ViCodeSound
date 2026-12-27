@@ -6,39 +6,39 @@ window:
   fps: 60
   fullscreen: false
   display: 0
-  scale: 1.0          # resolucion interna (0.75 = 56% de los pixeles); 1.0 = nitidez maxima
-  auto_scale: true    # baja sola si los FPS caen de 45 y recupera nitidez si no ayuda
+  scale: 1.0          # internal resolution (0.75 = 56% of pixels); 1.0 = maximum sharpness
+  auto_scale: true    # drops on its own if FPS falls below 45 and restores sharpness if it does not help
 
 audio:
   source: loopback    # mic | loopback | input
-  device: null        # null = dispositivo predeterminado
+  device: null        # null = default device
   samplerate: 48000
   hop: 512
-  bpm_min: 120        # rango de tempo: bpm_min .. 2*bpm_min (120-240 por defecto)
+  bpm_min: 120        # tempo range: bpm_min .. 2*bpm_min (120-240 by default)
 
 midi:
-  port: ''            # '' = primera controladora disponible
+  port: ''            # '' = first available controller
 
 panel:
   enabled: true
   port: 8765
-  lan: false          # true = accesible desde el celular en la misma red Wi-Fi
+  lan: false          # true = reachable from a phone on the same Wi-Fi network
   open: false
-  token: ''           # fijo = el enlace no cambia entre sesiones
+  token: ''           # fixed = the link does not change between sessions
 
 recording:
-  dir: ''             # vacio = carpeta "recordings" junto al programa (acepta ruta absoluta)
+  dir: ''             # empty = "recordings" folder next to the program (absolute paths accepted)
   fps: 30
-  crf: 20             # 18 = mas calidad y mas peso, 23 = mas liviano
+  crf: 20             # 18 = more quality and size, 23 = lighter
   preset: veryfast
-  offset_ms: 0        # ajuste fino si el audio sale adelantado (+) o atrasado (-) respecto al video
+  offset_ms: 0        # fine tuning if audio runs ahead (+) or behind (-) the video
 
 jog_gain: 0.12
 jog_invert: false
 
 logo:
-  text: ''            # si pones texto Y imagen, se apilan (imagen arriba)
-  image: logo.png     # PNG con transparencia junto a main.py
+  text: ''            # text AND image are stacked (image on top)
+  image: logo.png     # transparent PNG next to main.py
   position: bottom-right
   size: 0.15
   color: [255, 40, 60]
@@ -46,7 +46,7 @@ logo:
   split: 1.0
   font: impact,arialblack,arial
   bold: false
-  mode: auto          # off | on | auto (drops y cada 32 beats)
+  mode: auto          # off | on | auto (drops and every 32 beats)
 
 presets:
   hardtechno:

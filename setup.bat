@@ -1,25 +1,25 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-title ViCodeSound - instalación
+title ViCodeSound - setup
 
 where py >nul 2>nul
 if errorlevel 1 (
-  echo No encuentro el lanzador "py".
-  echo Instala Python 3.12 desde https://www.python.org/downloads/ marcando "Add python.exe to PATH".
+  echo The "py" launcher was not found.
+  echo Install Python 3.12 from https://www.python.org/downloads/ and tick "Add python.exe to PATH".
   pause
   exit /b 1
 )
 
 py -3.12 -c "import sys" >nul 2>nul
 if errorlevel 1 (
-  echo Necesitas Python 3.12 de 64 bits instalado.
+  echo Python 3.12 (64-bit) is required.
   pause
   exit /b 1
 )
 
 if not exist ".venv\Scripts\python.exe" (
-  echo Creando entorno virtual...
+  echo Creating virtual environment...
   py -3.12 -m venv .venv
 )
 
@@ -28,11 +28,11 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 if errorlevel 1 (
   echo.
-  echo Fallo la instalacion de dependencias. Revisa tu conexion o el log de arriba.
+  echo Could not install the dependencies. Check your connection or the log above.
   pause
   exit /b 1
 )
 
 echo.
-echo Listo. Abre run.bat para iniciar ViCodeSound.
+echo Done. Open run.bat to start ViCodeSound.
 pause

@@ -1,236 +1,246 @@
 # ViCodeSound
 
-**Visuales reactivos al audio para sesiones de hard techno.** Render en GPU con 10 modos, análisis de
-espectro en 6 bandas, BPM y rejilla de beats, control por teclado / MIDI / panel web, y grabación MP4
-con audio estéreo.
+**Audio-reactive visuals for hard techno sets.** GPU rendering with 10 scenes, 6-band spectrum
+analysis, BPM and beat grid, keyboard / MIDI / web panel control, and MP4 recording with
+stereo audio.
 
-![Los 10 modos de ViCodeSound](docs/preview.jpg)
+![The 10 ViCodeSound scenes](docs/preview.jpg)
 
-## Qué hace
+Website: [jamuds.github.io/ViCodeSound](https://jamuds.github.io/ViCodeSound/) ·
+Download: [latest release](https://github.com/Jamuds/ViCodeSound/releases/latest)
 
-- **10 modos visuales** en tiempo real (OpenGL 3.3): anillos, barras radiales, caleidoscopio, grid 3D,
-  metaballs, túnel, láseres, partículas, orgánico y polígonos.
-- **Selección de escenas**: elige en el panel qué visuales entran en la sesión; el autopilot, el
-  crossfader y las teclas recorren solo las activas.
-- **Análisis de audio en vivo** desde Windows Loopback (lo que suena en Rekordbox), micrófono o entrada
-  de línea. Sin modo exclusivo: puedes seguir usando tu interfaz.
-- **BPM + rejilla de beats** con reenganche automático en cada drop, frases de 8/16/32/64 beats y
-  cambios de modo cuantizados al compás. El tempo se detecta con un peine de armónicos sobre todos
-  los onsets, así que no se dobla cuando el tema lleva kick y bajo en el mismo beat.
-- **Efectos**: flash, strobe a corcheas, inversión, pixelado, espejo, rotación de color, zoom con el
-  kick, giro por sub-bajo y scratch con el jog wheel.
-- **MIDI**: perfiles YAML (Pioneer DDJ-400 incluida), aprendizaje con la tecla `L` y LEDs.
-- **Panel web** para controlar todo desde otra pantalla o el celular en la misma red.
-- **Logo / nombre** con glitch al ritmo, en texto o PNG con transparencia.
-- **Grabación MP4** (H.264 + AAC) de la imagen final con el audio sincronizado.
+## What it does
 
-## Escenas
+- **10 visual scenes** in real time (OpenGL 3.3): Rings, Radial Bars, Kaleidoscope, 3D Grid,
+  Metaballs, Tunnel, Lasers, Particles, Organic and Polygons.
+- **Scene selection**: pick which scenes take part in the session from the panel; autopilot,
+  crossfader and keys cycle only through the enabled ones.
+- **Live audio analysis** from Windows Loopback (what Rekordbox is playing), microphone or line
+  input. No exclusive mode: you can keep using your interface.
+- **BPM + beat grid** with automatic re-locking on every drop, 8/16/32/64-beat phrases and
+  bar-quantized scene changes. Tempo is detected with a harmonic comb over all onsets, so it
+  does not double when a track has kick and bass on the same beat.
+- **Effects**: flash, eighth-note strobe, inversion, pixelation, mirror, hue rotation, kick zoom,
+  sub-bass spin and jog-wheel scratch.
+- **MIDI**: YAML profiles (Pioneer DDJ-400 included), learning with the `L` key and LEDs.
+- **Web panel** to control everything from another screen or a phone on the same network.
+- **Logo / name** with beat-synced glitch, as text or a transparent PNG.
+- **MP4 recording** (H.264 + AAC) of the final image with synchronized audio.
 
-El panel web abre con una **galería de miniaturas**, una por escena. Toca una para activarla o
-desactivarla: las apagadas se ven en gris y el programa no entra en ellas ni con autopilot, ni con
-`,`, `.`, ni con el crossfader. Siempre queda al menos una activa.
+## Scenes
 
-- Las miniaturas las genera el propio motor al arrancar (sin imágenes externas).
-- La selección se guarda en `state.json` y se recupera en el siguiente arranque.
-- `1`–`6` saltan a las seis primeras escenas activas.
-- El HUD muestra `Escena 2/5`, es decir, posición dentro de las que tienes activas.
+The web panel opens with a **thumbnail gallery**, one per scene. Tap one to enable or disable it:
+disabled scenes are shown in grey and the program will never enter them — not via autopilot, not
+with `,` / `.`, not with the crossfader. At least one scene always stays enabled.
 
-## Requisitos
+- Thumbnails are rendered by the engine itself at startup (no external images).
+- The selection is stored in `state.json` and restored on the next launch.
+- `1`–`6` jump to the first six enabled scenes.
+- The HUD shows `Scene 2/5`, i.e. the position among the scenes you have enabled.
 
-- Windows 10/11 de 64 bits.
-- Python **3.12** (marcando *Add python.exe to PATH* al instalar).
-- GPU con OpenGL 3.3 (cualquier gráfica de los últimos ~10 años).
-- Una salida de audio activa (interfaz, DDJ-400, HDMI…).
+## Requirements
 
-## Instalación
+- Windows 10/11, 64-bit.
+- Python **3.12** (tick *Add python.exe to PATH* during installation) — only if running from source.
+- GPU with OpenGL 3.3 (any graphics card from the last ~10 years).
+- An active audio output (interface, DDJ-400, HDMI…).
 
-1. Instala Python 3.12 desde [python.org](https://www.python.org/downloads/).
-2. Doble clic en **`setup.bat`** (crea `.venv` e instala las dependencias).
-3. Doble clic en **`run.bat`**.
+## Installation (from source)
 
-Manual, si prefieres la terminal:
+1. Install Python 3.12 from [python.org](https://www.python.org/downloads/).
+2. Double-click **`setup.bat`** (creates `.venv` and installs the dependencies).
+3. Double-click **`run.bat`**.
+
+Manual setup, if you prefer the terminal:
 
 ```bat
 py -3.12 -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-python main.py
+python src\main.py
 ```
 
-## Versión empaquetada (.exe)
+## Packaged build (.exe)
 
-Para un PC sin Python, descarga el ZIP de la sección **Releases**, descomprímelo y ejecuta
-`ViCodeSound.exe`. La primera vez crea `config.yaml`, `logo.png` y `profiles\` junto al ejecutable;
-`F12` abre el panel y los registros quedan en `logs\session.log`.
+For a PC without Python, download the ZIP from the **Releases** section, extract it and run
+`ViCodeSound.exe`. On first run it creates `config.yaml`, `logo.png` and `profiles\` next to the
+executable; `F12` opens the panel and logs go to `logs\session.log`.
 
-- No borres ni muevas `_internal\`: son las librerías (incluido ffmpeg para grabar).
-- Windows puede avisar de “aplicación desconocida” porque el ejecutable no está firmado:
-  *Más información → Ejecutar de todas formas*.
-- El primer arranque tarda ~15 s.
+- Do not delete or move `_internal\`: those are the libraries (including ffmpeg for recording).
+- Windows may warn about an “unknown app” because the executable is unsigned:
+  *More info → Run anyway*.
+- The first launch takes ~15 seconds.
 
-Para compilarlo tú mismo:
+To build it yourself:
 
 ```powershell
 pip install pyinstaller
 powershell -ExecutionPolicy Bypass -File build_exe.ps1
 ```
 
-El resultado queda en `dist\ViCodeSound\` (~240 MB).
+The output goes to `dist\ViCodeSound\` (~240 MB).
 
-
-## Primer arranque
+## First run
 
 ```bat
-python main.py --list
+python src\main.py --list
 ```
 
-Lista los micrófonos y los endpoints **WASAPI Loopback** disponibles. Para capturar lo que pincha
-Rekordbox, elige `source: loopback` en `config.yaml` (es el valor por defecto) y, si tienes varias
-salidas, el endpoint concreto en el panel web.
+Lists the microphones and **WASAPI Loopback** endpoints available. To capture what Rekordbox is
+playing, select `source: loopback` in `config.yaml` (the default) and, if you have several outputs,
+pick the exact endpoint in the web panel.
 
-Si el medidor se queda mudo, ejecuta `python test_loopback.py`: abre cada endpoint y muestra su nivel
-RMS en dBFS mientras suena música. Si Rekordbox está en modo exclusivo, desactívalo o usa
-[VB-Audio Cable](https://vb-audio.com/Cable/) y selecciona `CABLE Output` como dispositivo.
+If the meter stays silent, run `python src\test_loopback.py`: it opens each endpoint and shows its
+RMS level in dBFS while music plays. If Rekordbox is in exclusive mode, turn it off or use
+[VB-Audio Cable](https://vb-audio.com/Cable/) and select `CABLE Output` as the device.
 
-## Atajos
+## Hotkeys
 
-| Tecla | Acción |
+| Key | Action |
 |---|---|
-| `1`–`6` | Primera a sexta escena activa · `,` `.` recorren las activas |
-| `F1`–`F3` | Presets · `R` restaura · `S` guarda el preset actual |
-| `Espacio` | Congelar imagen |
+| `1`–`6` | First to sixth enabled scene · `,` `.` cycle the enabled ones |
+| `F1`–`F3` | Presets · `R` restores · `S` saves the current preset |
+| `Space` | Freeze image |
 | `B` / `A` | Blackout / autopilot |
-| `↑` `↓` | Intensidad |
-| `←` `→` | Velocidad |
+| `↑` `↓` | Intensity |
+| `←` `→` | Speed |
 | `G` `H` | Glitch + / − |
-| `E` `D` | Estelas + / − |
-| `C` `V` | Aberración cromática + / − |
-| `N` `M` | Suavizado + / − |
-| `RePag` `AvPag` | Exposición + / − |
-| `Inicio` `Fin` | Ganancia global + / − |
-| `F5`–`F10` | Elegir banda · `+` `−` sensibilidad de esa banda |
-| `T` / `Y` / `Q` | Marcar inicio de frase / largo de frase / cuantizar cambios |
-| `P` | Pulso sincronizado al beat |
+| `E` `D` | Trails + / − |
+| `C` `V` | Chromatic aberration + / − |
+| `N` `M` | Smoothing + / − |
+| `PgDn` `PgUp` | Exposure + / − |
+| `Home` `End` | Master gain + / − |
+| `F5`–`F10` | Select band · `+` `−` sensitivity of that band |
+| `T` / `Y` / `Q` | Mark phrase start / phrase length / quantize changes |
+| `P` | Beat-synced pulse |
 | `W` | Logo: OFF / ON / AUTO |
-| `Z` `X` `I` `O` `U` | Flash · Strobe · Invertir · Pixelar · Espejo |
-| `J` `K` | Rotar color (hue) |
-| `7` `8` / `9` `0` | Zoom con el kick / giro por sub-bajo |
-| `F4` | Iniciar / detener grabación MP4 |
-| `F11` | Alternar micrófono ↔ loopback |
-| `F12` | Abrir el panel web |
-| `L` (o `Shift+L`) | MIDI learn · `Shift+L` salta a los botones de efectos |
-| `TAB` | HUD: apagado / info / info + ayuda |
-| `F` | Pantalla completa · `Esc` salir |
+| `Z` `X` `I` `O` `U` | Flash · Strobe · Invert · Pixelate · Mirror |
+| `J` `K` | Rotate color (hue) |
+| `7` `8` / `9` `0` | Kick zoom / sub-bass spin |
+| `F4` | Start / stop MP4 recording |
+| `F11` | Toggle microphone ↔ loopback |
+| `F12` | Open the web panel |
+| `L` (or `Shift+L`) | MIDI learn · `Shift+L` jumps to the effect buttons |
+| `TAB` | HUD: off / info / info + help |
+| `F` | Fullscreen · `Esc` quits |
 
-El HUD arranca oculto en pantalla completa para no salir en el proyector.
+The HUD starts hidden in fullscreen so it never shows up on the projector.
 
 ## MIDI
 
-Los perfiles viven en `profiles/*.yaml`. Se elige el primero cuyo `match` aparezca en el nombre del
-puerto:
+Profiles live in `profiles/*.yaml`. The first one whose `match` appears in the port name is used:
 
 ```yaml
 match: DDJ-400
 map:
-  control_change|0|4: intensity      # fader -> parametro
-  note_on|7|48: hold_flash           # boton "mantener"
-  note_on|0|11: mark_phrase          # accion de un disparo
-  control_change|0|33: jog           # jog wheel (relativo)
-  note_on|0|54: hold_jogtouch        # tocar el plato
+  control_change|0|4: intensity      # fader -> parameter
+  note_on|7|48: hold_flash           # "hold" button
+  note_on|0|11: mark_phrase          # one-shot action
+  control_change|0|33: jog           # jog wheel (relative)
+  note_on|0|54: hold_jogtouch        # jog touch
 leds: {type: note_on, channel: 7, first_note: 0}
 ```
 
-Acciones disponibles: `mark_phrase`, `next_mode`, `prev_mode`, `toggle_blackout`, `toggle_freeze`,
+Available actions: `mark_phrase`, `next_mode`, `prev_mode`, `toggle_blackout`, `toggle_freeze`,
 `toggle_autopilot`, `toggle_mirror`, `cycle_sync`, `cycle_quant`, `cycle_pulse`, `cycle_logo`.
 
-Si no hay perfil, la tecla `L` recorre los parámetros y aprende el primer control que muevas; el perfil
-se guarda automáticamente. Cierra Rekordbox si quieres usar la DDJ-400 en modo MIDI.
+With no profile, the `L` key cycles through the parameters and learns the first control you move;
+the profile is saved automatically. Close Rekordbox if you want to use the DDJ-400 in MIDI mode.
 
-## Panel web
+## Web panel
 
-Se abre solo al arrancar y la URL se imprime en la consola (y con `F12`):
+It starts automatically and its URL is printed in the console (and with `F12`):
 
 ```
-http://localhost:8765/?k=CLAVE
+http://localhost:8765/?k=KEY
 ```
 
-Con `panel: {lan: true}` también responde en `http://IP-DEL-PC:8765/?k=CLAVE` desde el celular (Windows
-pedirá permiso de firewall la primera vez). Fija `token` si quieres que el enlace no cambie entre
-sesiones.
+With `panel: {lan: true}` it also answers at `http://PC-IP:8765/?k=KEY` from a phone (Windows will
+ask for firewall permission the first time). Set a fixed `token` if you want the link not to change
+between sessions.
 
-## Configuración
+## Configuration
 
-Todo se ajusta en `config.yaml`:
+Everything is adjusted in `config.yaml`:
 
-| Clave | Para qué |
+| Key | Purpose |
 |---|---|
-| `window.w/h/fps` | Tamaño de ventana y límite de FPS |
-| `window.fullscreen`, `display` | Pantalla completa y en qué monitor abrir |
-| `window.scale`, `auto_scale` | Resolución interna (0.75 = 56% de píxeles) y ajuste automático |
-| `audio.source` | `loopback`, `mic` o `input` |
-| `audio.device` | Nombre exacto del dispositivo (`null` = predeterminado) |
-| `audio.bpm_min` | Rango de tempo `bpm_min`–`2×bpm_min` (120 → 120–240) |
-| `panel.*` | Puerto, acceso LAN, abrir solo y token fijo |
-| `recording.dir` | Carpeta de los MP4 (vacío = `recordings/` junto al programa) |
-| `recording.fps/crf/preset` | Calidad y peso del MP4 |
-| `recording.offset_ms` | Ajuste fino si el audio sale adelantado (+) o atrasado (−) |
-| `jog_gain`, `jog_invert` | Sensibilidad y sentido del jog wheel |
-| `logo.*` | Texto/PNG, posición, tamaño, color, modo y glitch |
-| `presets` | Valores guardados de cada preset |
+| `window.w/h/fps` | Window size and FPS limit |
+| `window.fullscreen`, `display` | Fullscreen and which monitor to open on |
+| `window.scale`, `auto_scale` | Internal resolution (0.75 = 56% of pixels) and automatic adjustment |
+| `audio.source` | `loopback`, `mic` or `input` |
+| `audio.device` | Exact device name (`null` = default) |
+| `audio.bpm_min` | Tempo range `bpm_min`–`2×bpm_min` (120 → 120–240) |
+| `panel.*` | Port, LAN access, auto-open and fixed token |
+| `recording.dir` | Folder for MP4s (empty = `recordings/` next to the program) |
+| `recording.fps/crf/preset` | MP4 quality and size |
+| `recording.offset_ms` | Fine tuning if audio runs ahead (+) or behind (−) |
+| `jog_gain`, `jog_invert` | Jog wheel sensitivity and direction |
+| `logo.*` | Text/PNG, position, size, color, mode and glitch |
+| `presets` | Saved values for each preset |
 
-La fuente y el dispositivo de audio que elijas se guardan en `state.json`, no en `config.yaml` (así no
-se pierden los comentarios). La tecla `S` sí reescribe `config.yaml` con el preset actual.
+The audio source and device you pick are stored in `state.json`, not in `config.yaml` (so its
+comments are not lost). The `S` key does rewrite `config.yaml` with the current preset.
 
-## Grabación
+## Recording
 
-`F4` (o el botón del panel) inicia la grabación de la imagen final —postproceso, logo y HUD incluidos—
-con audio estéreo sincronizado, en `recordings/ViCodeSound_AAAAMMDD_HHMMSS.mp4`. La codificación es en vivo
-(H.264 + AAC), así que el archivo queda listo al detener y no ocupa espacio sin comprimir.
+`F4` (or the panel button) starts recording the final image — post-processing, logo and HUD
+included — with synchronized stereo audio, to `recordings/ViCodeSound_YYYYMMDD_HHMMSS.mp4`.
+Encoding is live (H.264 + AAC), so the file is ready when you stop and no uncompressed space is
+used.
 
-El cierre del MP4 tarda unos segundos y ocurre en segundo plano: la sesión sigue fluida y el panel
-muestra “guardando…”. No cambies la resolución de la ventana mientras grabas.
+Closing the MP4 takes a few seconds and happens in the background: the session stays smooth and the
+panel shows “saving…”. Do not change the window resolution while recording.
 
-## Rendimiento
+## Performance
 
-Cada minuto se escribe una línea `STATS` en `logs/session.log`:
+Every minute a `STATS` line is written to `logs/session.log`:
 
 ```
-STATS fps=59.9 peor_frame=34ms frames_lentos=0 mem=129MB reconex_audio=0 bpm=158 modo=7 escala=1.00
+STATS fps=59.9 worst_frame=34ms slow_frames=0 mem=129MB audio_reconnects=0 bpm=158 mode=7 scale=1.00
 ```
 
-- `frames_lentos` cuenta frames de más de 50 ms: si sube, ese modo es el que más cuesta.
-- `escala` baja sola cuando los FPS caen de 45 y **vuelve a 1.0 si bajar resolución no mejora nada**
-  (antes se quedaba borroso para siempre).
-- Para proyectores 1080p, `fps: 60` y `scale: 1.0` es lo normal; en 4K usa `scale: 0.75`.
-- Plan de energía *Alto rendimiento* y el portátil enchufado marcan diferencia en directo.
+- `slow_frames` counts frames over 50 ms: if it grows, that scene is the most expensive.
+- `scale` drops on its own when FPS falls below 45 and **goes back to 1.0 if lowering the
+  resolution does not help** (it used to stay blurry forever).
+- For 1080p projectors, `fps: 60` and `scale: 1.0` is the norm; on 4K use `scale: 0.75`.
+- The *High performance* power plan and a plugged-in laptop make a difference live.
 
-## Pruebas
+## Tests
 
 ```bat
 python tests\smoke_test.py
 ```
 
-Comprueba tempo/rejilla, el analizador con audio sintético, la grabación MP4 completa y —si hay
-OpenGL— que los 10 modos, el HUD y el logo compilan y dibujan. Opciones: `--no-gl`, `--no-record`.
+Checks tempo/grid, the analyzer with synthetic audio, full MP4 recording and — if OpenGL is
+available — that the 10 scenes, the HUD and the logo compile and draw. Options: `--no-gl`,
+`--no-record`.
 
-## Estructura
+## Project layout
 
 ```
-main.py           bucle de render, entrada de teclado, presets y grabación
-audio.py          captura WASAPI Loopback (PyAudioWPatch) y micrófono (soundcard)
-analyzer.py       FFT de 6 bandas, kick, drop
-tempo.py          BPM por votación de intervalos + regresión
-beatgrid.py       rejilla de beats/frases (PLL)
-hud.py            HUD dibujado con pygame y superpuesto
-logo.py           logo/texto con glitch
-midi_ctl.py       perfiles, MIDI learn y LEDs (supervisor)
-midi_worker.py    proceso aislado del puerto MIDI
-panel_server.py   panel web (biblioteca estándar)
-recording.py      grabación MP4 en vivo (ffmpeg)
-tests/            pruebas sin hardware
+src\
+  main.py           render loop, keyboard input, presets and recording
+  audio.py          WASAPI Loopback capture (PyAudioWPatch) and microphone (soundcard)
+  analyzer.py       6-band FFT, kick, drop
+  tempo.py          BPM by interval voting + regression
+  beatgrid.py       beat/phrase grid (PLL)
+  hud.py            HUD drawn with pygame and composited
+  logo.py           logo/text with glitch
+  scenes.py         scene catalog and selection helpers
+  midi_ctl.py       profiles, MIDI learn and LEDs (supervisor)
+  midi_worker.py    isolated MIDI port process
+  panel_server.py   web panel (standard library)
+  recording.py      live MP4 recording (ffmpeg)
+  test_loopback.py  standalone WASAPI Loopback test
+config.yaml         settings and presets
+profiles\           MIDI profiles
+assets\             icon
+docs\               landing page (published with GitHub Pages)
+tests\              tests without hardware
 ```
 
-## Licencia
+## License
 
-MIT © 2026 JUKU. Puedes usarlo, modificarlo y redistribuirlo conservando el aviso de autoría;
-los términos completos están en [LICENSE](LICENSE).
+MIT © 2026 JUKU. You may use, modify and redistribute it as long as you keep the attribution
+notice; the full terms are in [LICENSE](LICENSE).

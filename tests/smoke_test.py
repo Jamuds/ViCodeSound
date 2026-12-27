@@ -1,10 +1,10 @@
-"""Pruebas rápidas de ViCodeSound (sin hardware de audio ni controladora).
+"""Quick ViCodeSound tests (no audio hardware or controller needed).
 
-Uso:
+Usage:
     python tests/smoke_test.py
 
-Comprueba tempo/rejilla, analizador, grabación MP4 y (si hay OpenGL) que los
-shaders compilan y los 10 modos dibujan algo. No abre la ventana principal.
+Checks tempo/grid, analyzer, MP4 recording and (if OpenGL is available) that the
+shaders compile and the 10 scenes draw something. It does not open the main window.
 """
 import os
 import queue
@@ -17,7 +17,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "src"))
 os.chdir(ROOT)
 
 RESULTS = []
@@ -78,9 +78,9 @@ def test_analyzer():
         an._process(sig[i:i + hop], (i + hop) / sr)
         max_kick = max(max_kick, an.kick)
     assert abs(an.bpm - bpm_true) < 3.0, f"BPM {an.bpm:.2f} != {bpm_true}"
-    assert an.grid.locked(), "rejilla sin enganchar"
+    assert an.grid.locked(), "grid not locked"
     assert max_kick > 0.5, f"kick max {max_kick:.2f}"
-    assert an.b[0] > 0.05, f"banda sub {an.b[0]:.3f}"
+    assert an.b[0] > 0.05, f"sub band {an.b[0]:.3f}"
     return f"bpm={an.bpm:.1f} kick={max_kick:.2f} sub={an.b[0]:.2f}"
 
 
@@ -115,9 +115,9 @@ def test_recorder():
             rec.push_frame(t0 + i / 30.0, frame)
         time.sleep(0.25)
         out = rec.stop()
-        assert out and os.path.exists(out), "no se creó el MP4"
+        assert out and os.path.exists(out), "MP4 was not created"
         size = os.path.getsize(out)
-        assert size > 2048, f"MP4 demasiado pequeño ({size} bytes)"
+        assert size > 2048, f"MP4 too small ({size} bytes)"
         import imageio_ffmpeg
         import subprocess
         ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
@@ -175,16 +175,16 @@ def test_render():
         raw = np.frombuffer(ctx.screen.read(components=3), dtype=np.uint8)
         brightest = max(brightest, int(raw.max()))
         assert raw.max() > 8, f"modo {mode + 1} dibuja negro"
-    app.Hud(ctx, quad).resize(320, 180)                     # compila el shader del HUD
+    app.Hud(ctx, quad).resize(320, 180)                     # compiles the HUD shader
     logo = app.Logo(ctx, quad, {"text": "TEST", "size": 0.3}, ROOT)
     if logo.ok:
         logo.draw(1.0, 320, 180, 0.4, 1.0)
     pygame.quit()
-    return f"10 modos, brillo max {brightest}"
+    return f"10 scenes, max brightness {brightest}"
 
 
 def test_tempo_two_transients():
-    """Hard techno suele tener kick + bajo por beat: el BPM no debe doblarse."""
+    """Hard techno usually has kick + bass per beat: BPM must not double."""
     from tempo import TempoTracker
     for bpm_true in (139.0, 160.0):
         beat = 60.0 / bpm_true
@@ -192,9 +192,9 @@ def test_tempo_two_transients():
         while t < 40.0:
             t += beat
             tracker.onset(t)
-            tracker.onset(t + beat * 0.35)     # segundo transiente, como en la captura real
+            tracker.onset(t + beat * 0.35)     # second transient, as in real capture
         assert abs(tracker.bpm - bpm_true) < 2.0, f"{bpm_true}: {tracker.bpm:.1f}"
-    return "139 y 160 con 2 transientes/beat"
+    return "139 and 160 with 2 transients/beat"
 
 
 def test_scenes():
@@ -202,11 +202,11 @@ def test_scenes():
     assert scenes.normalize([3, 1, 1, 99, -2]) == [1, 3]
     assert scenes.normalize([]) == list(range(len(scenes.NAMES)))
     assert scenes.pick(7, [0, 3, 7]) == 7
-    assert scenes.pick(5, [0, 3, 7]) == 3          # la habilitada más cercana
-    assert scenes.next_from(7, [0, 3, 7], 1) == 0  # da la vuelta
+    assert scenes.pick(5, [0, 3, 7]) == 3          # the nearest enabled one
+    assert scenes.next_from(7, [0, 3, 7], 1) == 0  # wraps around
     assert scenes.next_from(0, [0, 3, 7], -1) == 7
     assert scenes.next_from(3, [0, 3, 7], 1) == 7
-    return f"{len(scenes.NAMES)} escenas"
+    return f"{len(scenes.NAMES)} scenes"
 
 
 def test_config_helpers():
@@ -215,21 +215,21 @@ def test_config_helpers():
     assert app.six_gains(None) == [1.0] * 6
     for name in ("intensity", "speed", "glitch", "feedback", "chroma", "smooth", "expo", "bsync", "hue", "spin", "zoomk"):
         assert name in app.PARAM_DEFAULTS, name
-    return "6 bandas garantizadas"
+    return "6 bands guaranteed"
 
 
 def main():
-    check("tempo + rejilla de beats", test_tempo_and_grid)
-    check("tempo con 2 transientes por beat", test_tempo_two_transients)
-    check("analizador (kick/BPM/bandas)", test_analyzer)
-    check("config y bandas", test_config_helpers)
-    check("selección de escenas", test_scenes)
+    check("tempo + beat grid", test_tempo_and_grid)
+    check("tempo with 2 transients per beat", test_tempo_two_transients)
+    check("analyzer (kick/BPM/bands)", test_analyzer)
+    check("config and bands", test_config_helpers)
+    check("scene selection", test_scenes)
     if "--no-gl" not in sys.argv:
-        check("render OpenGL (10 modos + HUD + logo)", test_render)
+        check("OpenGL render (10 scenes + HUD + logo)", test_render)
     if "--no-record" not in sys.argv:
-        check("grabación MP4", test_recorder)
+        check("MP4 recording", test_recorder)
     failed = [r for r in RESULTS if not r[1]]
-    print("\n%d/%d pruebas OK" % (len(RESULTS) - len(failed), len(RESULTS)))
+    print("\n%d/%d tests OK" % (len(RESULTS) - len(failed), len(RESULTS)))
     return 1 if failed else 0
 
 
